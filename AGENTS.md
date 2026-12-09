@@ -1,3 +1,9 @@
+# AGENTS.md
+
+- Mantenha interface, metadados (`pt-BR`) e `README.md` em português do Brasil.
+- Execute `npm run lint` e `npm run build` após alterações no código.
+- Atualize o `README.md` ao adicionar dependências, variáveis de ambiente, rotas ou scripts.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
