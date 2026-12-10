@@ -195,6 +195,14 @@ export async function answerQuestion(
     ],
   );
 
+  await pool.query(
+    `
+    INSERT INTO question_attempts (question_id, user_answer, is_correct, answered_at)
+    VALUES ($1, $2, $3, $4)
+    `,
+    [id, userAnswer.trim(), feedback.isCorrect, now.toISOString()],
+  );
+
   return {
     ...feedback,
     question: mapRow(updatedResult.rows[0]),
