@@ -77,8 +77,12 @@ export default function CelebrationPanel() {
           once: true,
           passive: true,
         });
-        window.addEventListener("click", handleFirstInteraction, { once: true });
-        window.addEventListener("keydown", handleFirstInteraction, { once: true });
+        window.addEventListener("click", handleFirstInteraction, {
+          once: true,
+        });
+        window.addEventListener("keydown", handleFirstInteraction, {
+          once: true,
+        });
       }
     });
 
@@ -120,7 +124,11 @@ export default function CelebrationPanel() {
       <div
         role="status"
         aria-live="polite"
-        aria-label={isPlayingSound ? "Som de comemoração em reprodução" : "Indicador sonoro"}
+        aria-label={
+          isPlayingSound
+            ? "Som de comemoração em reprodução"
+            : "Indicador sonoro"
+        }
         className="mt-6 flex h-8 items-end justify-center gap-1.5"
       >
         {SOUND_BAR_SCALES.map((scale, index) => (
@@ -162,7 +170,8 @@ export default function CelebrationPanel() {
       <div className="mt-4 flex min-h-12 items-center justify-center sm:min-h-8">
         {autoplayBlocked && soundEnabled ? (
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Clique em qualquer lugar da página ou em &ldquo;Comemorar novamente&rdquo; para liberar o som de comemoração no navegador.
+            Clique em qualquer lugar da página ou em &ldquo;Comemorar
+            novamente&rdquo; para liberar o som de comemoração no navegador.
           </p>
         ) : null}
       </div>

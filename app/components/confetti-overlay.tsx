@@ -43,7 +43,9 @@ interface ConfettiOverlayProps {
   burstId: number;
 }
 
-const ConfettiOverlay = memo(function ConfettiOverlay({ burstId }: ConfettiOverlayProps) {
+const ConfettiOverlay = memo(function ConfettiOverlay({
+  burstId,
+}: ConfettiOverlayProps) {
   const viewportKey = useSyncExternalStore(
     subscribeViewport,
     getViewportSnapshot,

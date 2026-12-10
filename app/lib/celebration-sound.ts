@@ -30,7 +30,10 @@ function addTone(
   waveform: "sine" | "triangle",
 ) {
   const startIdx = Math.max(0, Math.floor(startSec * SAMPLE_RATE));
-  const endIdx = Math.min(samples.length, Math.floor((startSec + durationSec) * SAMPLE_RATE));
+  const endIdx = Math.min(
+    samples.length,
+    Math.floor((startSec + durationSec) * SAMPLE_RATE),
+  );
   const attackSamples = Math.max(1, Math.floor(0.015 * SAMPLE_RATE));
 
   for (let i = startIdx; i < endIdx; i += 1) {
@@ -109,7 +112,11 @@ function buildCelebrationWavUrl(): string {
 
   for (let i = 0; i < totalSamples; i += 1) {
     const clamped = Math.max(-1, Math.min(1, samples[i]));
-    view.setInt16(44 + i * 2, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
+    view.setInt16(
+      44 + i * 2,
+      clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff,
+      true,
+    );
   }
 
   const blob = new Blob([buffer], { type: "audio/wav" });
@@ -134,7 +141,9 @@ export function getCelebrationAudioElement(): HTMLAudioElement | null {
   return sharedAudio;
 }
 
-export async function playCelebrationSound(): Promise<"played" | "blocked" | "unsupported"> {
+export async function playCelebrationSound(): Promise<
+  "played" | "blocked" | "unsupported"
+> {
   const audio = getCelebrationAudioElement();
   if (!audio) return "unsupported";
 
