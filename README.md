@@ -9,7 +9,9 @@ Projeto básico em **Next.js** para o **Flashcard de Questões**.
 - [TypeScript](https://www.typescriptlang.org/) `^5`
 - [Tailwind CSS](https://tailwindcss.com/) `4.3.3` (`@tailwindcss/turbopack`)
 - [react-confetti](https://www.npmjs.com/package/react-confetti) `^6.4.0`
-- [ESLint](https://eslint.org/) `^10` (`eslint-config-next`)
+- [ESLint](https://eslint.org/) `^10` (`eslint-config-next` e `eslint-config-prettier`)
+- [Prettier](https://prettier.io/) `^3.10.2`
+- [Husky](https://typicode.github.io/husky/) `^9.1.7` e [lint-staged](https://github.com/lint-staged/lint-staged) `^17.7.0` (hook `pre-commit`)
 
 ## Pré-requisitos
 
@@ -26,12 +28,15 @@ npm install
 
 ## Scripts disponíveis
 
-| Comando | Descrição |
-| --- | --- |
-| `npm run dev` | Inicia o servidor de desenvolvimento (`next dev`) em `http://localhost:3000`. |
-| `npm run build` | Compila a aplicação para produção (`next build`). |
-| `npm run start` | Inicia o servidor em modo de produção (`next start`) após executar o build. |
-| `npm run lint` | Executa a análise estática de código com ESLint (`eslint`). |
+| Comando                | Descrição                                                                          |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| `npm run dev`          | Inicia o servidor de desenvolvimento (`next dev`) em `http://localhost:3000`.      |
+| `npm run build`        | Compila a aplicação para produção (`next build`).                                  |
+| `npm run start`        | Inicia o servidor em modo de produção (`next start`) após executar o build.        |
+| `npm run lint`         | Executa a análise estática de código com ESLint (`eslint`).                        |
+| `npm run format`       | Formata os arquivos do projeto com Prettier (`prettier --write .`).                |
+| `npm run format:check` | Verifica a formatação dos arquivos sem modificá-los (`prettier --check .`).        |
+| `npm run prepare`      | Ativa os hooks Git do Husky (`husky`, executado automaticamente no `npm install`). |
 
 ## Executando localmente
 
@@ -58,8 +63,12 @@ npm install
 │   ├── globals.css                 # Estilos globais e configuração do Tailwind CSS v4
 │   ├── layout.tsx                  # Layout raiz, metadados e fonte Geist
 │   └── page.tsx                    # Página inicial "Em Construção" (Server Component)
+├── .husky/               # Hooks Git gerenciados pelo Husky (`pre-commit`)
 ├── public/               # Ativos estáticos públicos
-├── eslint.config.mjs     # Configuração do ESLint (core-web-vitals e typescript)
+├── .lintstagedrc.json    # Regras do lint-staged (ESLint + Prettier nos arquivos staged)
+├── .prettierignore       # Arquivos e diretórios ignorados pelo Prettier
+├── .prettierrc           # Regras de formatação do Prettier
+├── eslint.config.mjs     # Configuração do ESLint (core-web-vitals, typescript e prettier)
 ├── next.config.ts        # Configuração do Next.js (Turbopack, cacheComponents, partialPrefetching)
 ├── package.json          # Dependências e scripts do projeto
 └── tsconfig.json         # Configuração do TypeScript (strict e alias @/*)
