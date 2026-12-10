@@ -89,12 +89,12 @@ describe("Servidor de produção Next.js", () => {
     await stopServer(serverProcess);
   });
 
-  it('retorna 200 e exibe "Em Construção" na página inicial', async () => {
+  it('retorna 200 e exibe "Question Flashcard" na página inicial', async () => {
     const response = await fetch(`${baseUrl}/`);
     const html = await response.text();
 
     expect(response.status).toBe(200);
-    expect(html).toContain("Em Construção");
+    expect(html).toContain("Question Flashcard");
   });
 
   it("retorna 404 para um endereço inexistente", async () => {

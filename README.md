@@ -9,6 +9,7 @@ Projeto básico em **Next.js** para o **Flashcard de Questões**.
 - [TypeScript](https://www.typescriptlang.org/) `^5`
 - [Tailwind CSS](https://tailwindcss.com/) `4.3.3` (`@tailwindcss/turbopack`)
 - [react-confetti](https://www.npmjs.com/package/react-confetti) `^6.4.0`
+- [PostgreSQL](https://www.postgresql.org/) (`pg` `^8.20.0`)
 - [ESLint](https://eslint.org/) `^10` (`eslint-config-next` e `eslint-config-prettier`)
 - [Prettier](https://prettier.io/) `^3.10.2`
 - [Husky](https://typicode.github.io/husky/) `^9.1.7` e [lint-staged](https://github.com/lint-staged/lint-staged) `^17.7.0` (hook `pre-commit`)
@@ -18,6 +19,7 @@ Projeto básico em **Next.js** para o **Flashcard de Questões**.
 
 - [Node.js](https://nodejs.org/) (compatível com Next.js 16; testado com Node.js v24)
 - `npm` (gerenciador de pacotes padrão configurado via `package-lock.json`)
+- Banco de dados **PostgreSQL** acessível via `DATABASE_URL` (veja `.env.example`)
 
 ## Instalação
 
@@ -43,23 +45,30 @@ npm install
 
 ## Executando localmente
 
-1. Inicie o servidor de desenvolvimento:
+1. Configure a variável de ambiente `DATABASE_URL` em `.env.local` (baseado em `.env.example`).
+2. Inicie o servidor de desenvolvimento:
 
    ```bash
    npm run dev
    ```
 
-2. Acesse [http://localhost:3000](http://localhost:3000) no navegador.
-3. Edite `app/page.tsx` para atualizar a página inicial com recarregamento automático.
+3. Acesse [http://localhost:3000](http://localhost:3000) no navegador.
+4. Edite `app/page.tsx` para atualizar a página inicial com recarregamento automático.
 
 ## Estrutura do projeto
 
 ```text
 .
 ├── app/
+│   ├── api/
+│   │   └── questions/
+│   │       ├── route.ts              # GET (listar/simulado) e POST (cadastro manual/JSON)
+│   │       ├── export/route.ts       # GET (download das questões em JSON)
+│   │       └── [id]/
+│   │           ├── route.ts          # DELETE (remover questão)
+│   │           └── answer/route.ts   # POST (avaliar resposta e agendar revisão)
 │   ├── components/
-│   │   ├── celebration-panel.tsx   # Ilha interativa de controles sonoros e confete (Client Component)
-│   │   └── confetti-overlay.tsx    # Camada de confetes carregada dinamicamente com react-confetti
+│   │   └── flashcard-app.tsx         # Interface principal (Simulado, Cadastro, Banco)
 │   ├── lib/
 │   │   └── celebration-sound.ts    # Síntese de áudio WAV comemorativo reproduzido via HTMLAudioElement
 │   ├── favicon.ico                 # Ícone da aplicação
@@ -72,8 +81,13 @@ npm install
 │       └── test.yml      # Workflow do GitHub Actions (Build e Vitest)
 ├── .husky/               # Hooks Git gerenciados pelo Husky (`pre-commit`)
 ├── public/               # Ativos estáticos públicos
+├── lib/
+│   ├── db.ts                         # Conexão PostgreSQL (Pool) e criação automática da tabela
+│   ├── questions.ts                  # Validação, avaliação de respostas e algoritmo de revisão diária
+│   └── questions-repo.ts             # Operações de persistência no PostgreSQL
 ├── tests/
-│   └── home.test.ts      # Teste de integração do build/servidor (200 na home e 404 em rota inexistente)
+│   ├── home.test.ts                  # Teste de integração do build/servidor (200 na home e 404)
+│   └── questions.test.ts             # Testes unitários de validação, feedback e revisão diária
 ├── .lintstagedrc.json    # Regras do lint-staged (ESLint + Prettier nos arquivos staged)
 ├── .prettierignore       # Arquivos e diretórios ignorados pelo Prettier
 ├── .prettierrc           # Regras de formatação do Prettier
