@@ -12,6 +12,7 @@ Projeto básico em **Next.js** para o **Flashcard de Questões**.
 - [ESLint](https://eslint.org/) `^10` (`eslint-config-next` e `eslint-config-prettier`)
 - [Prettier](https://prettier.io/) `^3.10.2`
 - [Husky](https://typicode.github.io/husky/) `^9.1.7` e [lint-staged](https://github.com/lint-staged/lint-staged) `^17.7.0` (hook `pre-commit`)
+- [Vitest](https://vitest.dev/) `^5.1.2` (testes automatizados)
 
 ## Pré-requisitos
 
@@ -28,15 +29,17 @@ npm install
 
 ## Scripts disponíveis
 
-| Comando                | Descrição                                                                          |
-| ---------------------- | ---------------------------------------------------------------------------------- |
-| `npm run dev`          | Inicia o servidor de desenvolvimento (`next dev`) em `http://localhost:3000`.      |
-| `npm run build`        | Compila a aplicação para produção (`next build`).                                  |
-| `npm run start`        | Inicia o servidor em modo de produção (`next start`) após executar o build.        |
-| `npm run lint`         | Executa a análise estática de código com ESLint (`eslint`).                        |
-| `npm run format`       | Formata os arquivos do projeto com Prettier (`prettier --write .`).                |
-| `npm run format:check` | Verifica a formatação dos arquivos sem modificá-los (`prettier --check .`).        |
-| `npm run prepare`      | Ativa os hooks Git do Husky (`husky`, executado automaticamente no `npm install`). |
+| Comando                | Descrição                                                                                 |
+| ---------------------- | ----------------------------------------------------------------------------------------- |
+| `npm run dev`          | Inicia o servidor de desenvolvimento (`next dev`) em `http://localhost:3000`.             |
+| `npm run build`        | Compila a aplicação para produção (`next build`).                                         |
+| `npm run start`        | Inicia o servidor em modo de produção (`next start`) após executar o build.               |
+| `npm run lint`         | Executa a análise estática de código com ESLint (`eslint`).                               |
+| `npm run format`       | Formata os arquivos do projeto com Prettier (`prettier --write .`).                       |
+| `npm run format:check` | Verifica a formatação dos arquivos sem modificá-los (`prettier --check .`).               |
+| `npm run test`         | Executa os testes com Vitest (`vitest run`).                                              |
+| `npm run test:build`   | Executa o build de produção e valida as rotas com Vitest (`npm run build && vitest run`). |
+| `npm run prepare`      | Ativa os hooks Git do Husky (`husky`, executado automaticamente no `npm install`).        |
 
 ## Executando localmente
 
@@ -65,16 +68,20 @@ npm install
 │   └── page.tsx                    # Página inicial "Em Construção" (Server Component)
 ├── .github/
 │   └── workflows/
-│       └── lint.yml      # Workflow do GitHub Actions (ESLint e Prettier)
+│       ├── lint.yml      # Workflow do GitHub Actions (ESLint e Prettier)
+│       └── test.yml      # Workflow do GitHub Actions (Build e Vitest)
 ├── .husky/               # Hooks Git gerenciados pelo Husky (`pre-commit`)
 ├── public/               # Ativos estáticos públicos
+├── tests/
+│   └── home.test.ts      # Teste de integração do build/servidor (200 na home e 404 em rota inexistente)
 ├── .lintstagedrc.json    # Regras do lint-staged (ESLint + Prettier nos arquivos staged)
 ├── .prettierignore       # Arquivos e diretórios ignorados pelo Prettier
 ├── .prettierrc           # Regras de formatação do Prettier
 ├── eslint.config.mjs     # Configuração do ESLint (core-web-vitals, typescript e prettier)
 ├── next.config.ts        # Configuração do Next.js (Turbopack, cacheComponents, partialPrefetching)
 ├── package.json          # Dependências e scripts do projeto
-└── tsconfig.json         # Configuração do TypeScript (strict e alias @/*)
+├── tsconfig.json         # Configuração do TypeScript (strict e alias @/*)
+└── vitest.config.ts      # Configuração do Vitest
 ```
 
 ## Configurações relevantes
