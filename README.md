@@ -63,6 +63,9 @@ npm install
 │   ├── globals.css                 # Estilos globais e configuração do Tailwind CSS v4
 │   ├── layout.tsx                  # Layout raiz, metadados e fonte Geist
 │   └── page.tsx                    # Página inicial "Em Construção" (Server Component)
+├── .github/
+│   └── workflows/
+│       └── lint.yml      # Workflow do GitHub Actions (ESLint e Prettier)
 ├── .husky/               # Hooks Git gerenciados pelo Husky (`pre-commit`)
 ├── public/               # Ativos estáticos públicos
 ├── .lintstagedrc.json    # Regras do lint-staged (ESLint + Prettier nos arquivos staged)
