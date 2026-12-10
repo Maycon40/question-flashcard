@@ -8,6 +8,7 @@ Projeto básico em **Next.js** para o **Flashcard de Questões**.
 - [React](https://react.dev/) `19.3.1`
 - [TypeScript](https://www.typescriptlang.org/) `^5`
 - [Tailwind CSS](https://tailwindcss.com/) `4.3.3` (`@tailwindcss/turbopack`)
+- [react-confetti](https://www.npmjs.com/package/react-confetti) `^6.4.0`
 - [ESLint](https://eslint.org/) `^10` (`eslint-config-next`)
 
 ## Pré-requisitos
@@ -48,10 +49,15 @@ npm install
 ```text
 .
 ├── app/
-│   ├── favicon.ico       # Ícone da aplicação
-│   ├── globals.css       # Estilos globais e configuração do Tailwind CSS v4
-│   ├── layout.tsx        # Layout raiz, metadados e fontes (Geist e Geist Mono)
-│   └── page.tsx          # Página inicial (rota /)
+│   ├── components/
+│   │   ├── celebration-panel.tsx   # Ilha interativa de controles sonoros e confete (Client Component)
+│   │   └── confetti-overlay.tsx    # Camada de confetes carregada dinamicamente com react-confetti
+│   ├── lib/
+│   │   └── celebration-sound.ts    # Síntese de áudio WAV comemorativo reproduzido via HTMLAudioElement
+│   ├── favicon.ico                 # Ícone da aplicação
+│   ├── globals.css                 # Estilos globais e configuração do Tailwind CSS v4
+│   ├── layout.tsx                  # Layout raiz, metadados e fonte Geist
+│   └── page.tsx                    # Página inicial "Em Construção" (Server Component)
 ├── public/               # Ativos estáticos públicos
 ├── eslint.config.mjs     # Configuração do ESLint (core-web-vitals e typescript)
 ├── next.config.ts        # Configuração do Next.js (Turbopack, cacheComponents, partialPrefetching)
@@ -62,5 +68,5 @@ npm install
 ## Configurações relevantes
 
 - **TypeScript (`tsconfig.json`)**: configurado com `strict: true` e alias de importação `@/*` apontando para a raiz do projeto (`./*`).
-- **Next.js (`next.config.ts`)**: habilita `cacheComponents`, `partialPrefetching` e loader `@tailwindcss/turbopack` para arquivos `.css`.
-- **Fontes (`app/layout.tsx`)**: utiliza `Geist` e `Geist_Mono` via `next/font/google`. Durante o `npm run build`, é necessário acesso de rede a `fonts.googleapis.com` para baixar essas fontes.
+- **Next.js (`next.config.ts`)**: habilita `cacheComponents`, `partialPrefetching`, `experimental.inlineCss`, desativa `poweredByHeader` e configura o loader `@tailwindcss/turbopack` para arquivos `.css`.
+- **Fontes (`app/layout.tsx`)**: utiliza `Geist` via `next/font/google`. Durante o `npm run build`, é necessário acesso de rede a `fonts.googleapis.com` para baixar a fonte.
