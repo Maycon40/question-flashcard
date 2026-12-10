@@ -1,0 +1,9 @@
+.husky/_/
+.next/
+out/
+build/
+node_modules/
+package-lock.json
+next-env.d.ts
+.agents/
+skills-lock.json
