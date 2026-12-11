@@ -90,6 +90,12 @@ export function Navbar({ username: propUsername, onLogout }: NavbarProps) {
               >
                 Dashboard
               </Link>
+              <Link
+                href="/perfil"
+                className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              >
+                Perfil
+              </Link>
               <span className="px-2 text-sm text-zinc-500 dark:text-zinc-400">
                 Olá,{" "}
                 <strong className="text-zinc-900 dark:text-zinc-100">
@@ -143,6 +149,13 @@ export function Navbar({ username: propUsername, onLogout }: NavbarProps) {
                   className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
                 >
                   Dashboard
+                </Link>
+                <Link
+                  href="/perfil"
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                >
+                  Perfil
                 </Link>
                 <button
                   type="button"
