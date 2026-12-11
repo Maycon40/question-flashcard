@@ -27,10 +27,16 @@ export interface ErrorAttemptDetail {
   timesWrong: number;
 }
 
+export interface UpcomingReviewDay {
+  day: string;
+  count: number;
+}
+
 export interface StatisticsData {
   summary: StatsSummary;
   dailyPerformance: DailyPerformance[];
   recentErrors: ErrorAttemptDetail[];
+  upcomingReviews: UpcomingReviewDay[];
 }
 
 export function calculateAccuracyRate(correct: number, total: number): number {

@@ -105,7 +105,8 @@ export function StatsDashboard() {
     );
   }
 
-  const { summary, dailyPerformance } = data;
+  const { summary, dailyPerformance, upcomingReviews = [] } = data;
+  const maxUpcoming = Math.max(1, ...upcomingReviews.map((item) => item.count));
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
@@ -121,6 +122,62 @@ export function StatsDashboard() {
           </p>
         </div>
       </div>
+
+      {/* Previsão de revisões nos próximos 7 dias */}
+      <section
+        aria-label="Previsão de revisões nos próximos 7 dias"
+        className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+      >
+        <div className="mb-4">
+          <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+            Previsão de revisões (próximos 7 dias)
+          </h3>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400">
+            Quantidade de questões agendadas para revisão em cada dia, incluindo
+            hoje.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-7 items-end gap-2 sm:gap-4">
+          {upcomingReviews.map((item, idx) => {
+            const heightPct =
+              item.count === 0
+                ? 6
+                : Math.max(14, Math.round((item.count / maxUpcoming) * 100));
+            const label =
+              idx === 0
+                ? "Hoje"
+                : idx === 1
+                  ? "Amanhã"
+                  : formatDayLabel(item.day).slice(0, 5);
+
+            return (
+              <div
+                key={item.day}
+                className="flex flex-col items-center gap-2 text-center"
+              >
+                <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                  {item.count}
+                </span>
+                <div className="flex h-32 w-full items-end justify-center rounded-lg bg-zinc-100 p-1 dark:bg-zinc-800/70">
+                  <div
+                    className={`w-full rounded-md transition-all ${
+                      idx === 0
+                        ? "bg-zinc-900 dark:bg-zinc-100"
+                        : "bg-zinc-500 dark:bg-zinc-400"
+                    }`}
+                    style={{ height: `${heightPct}%` }}
+                    title={`${label}: ${item.count} questão(ões)`}
+                  />
+                </div>
+                <span className="text-[11px] font-medium text-zinc-600 dark:text-zinc-400">
+                  {label}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       {/* Cards de resumo */}
       <section
