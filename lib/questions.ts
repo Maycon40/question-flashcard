@@ -173,7 +173,7 @@ export function calculateNextReview({
   }
 
   const newStreak = streak + 1;
-  const intervalDays = Math.min(30, 2 ** (newStreak - 1));
+  const intervalDays = Math.min(30, 3 * 2 ** (newStreak - 1));
   return {
     newStreak,
     nextReviewAt: new Date(now.getTime() + intervalDays * DAY_MS),
