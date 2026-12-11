@@ -36,7 +36,7 @@ interface ErrorAttemptRow {
   times_wrong: number;
 }
 
-export async function getStatistics(userId: number): Promise<StatisticsData> {
+export async function getStatistics(userId: string): Promise<StatisticsData> {
   await ensureSchema();
   const pool = getPool();
 

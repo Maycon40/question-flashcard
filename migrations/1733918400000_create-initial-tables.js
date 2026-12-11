@@ -4,7 +4,11 @@ exports.up = (pgm) => {
   pgm.createTable(
     "questions",
     {
-      id: "id",
+      id: {
+        type: "uuid",
+        primaryKey: true,
+        default: pgm.func("gen_random_uuid()"),
+      },
       question: { type: "text", notNull: true },
       options: { type: "jsonb", notNull: true },
       answer: { type: "text", notNull: true },
@@ -25,7 +29,11 @@ exports.up = (pgm) => {
   pgm.createTable(
     "users",
     {
-      id: "id",
+      id: {
+        type: "uuid",
+        primaryKey: true,
+        default: pgm.func("gen_random_uuid()"),
+      },
       username: { type: "varchar(60)", notNull: true, unique: true },
       password_hash: { type: "text", notNull: true },
       features: { type: "text[]", notNull: true, default: "{}" },
@@ -46,10 +54,14 @@ exports.up = (pgm) => {
   pgm.createTable(
     "sessions",
     {
-      id: "id",
+      id: {
+        type: "uuid",
+        primaryKey: true,
+        default: pgm.func("gen_random_uuid()"),
+      },
       token: { type: "varchar(96)", notNull: true, unique: true },
       user_id: {
-        type: "integer",
+        type: "uuid",
         notNull: true,
         references: '"users"',
         onDelete: "CASCADE",

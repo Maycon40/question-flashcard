@@ -3,7 +3,7 @@ exports.shorthands = undefined;
 exports.up = async (pgm) => {
   await pgm.db.query(`
     ALTER TABLE questions
-    ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id) ON DELETE CASCADE
+    ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id) ON DELETE CASCADE
   `);
 };
 

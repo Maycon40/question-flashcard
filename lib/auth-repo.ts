@@ -24,7 +24,7 @@ export async function ensureAuthSchema(): Promise<void> {
       const pool = getPool();
       await pool.query(`
         CREATE TABLE IF NOT EXISTS users (
-          id SERIAL PRIMARY KEY,
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
           username VARCHAR(60) NOT NULL UNIQUE,
           password_hash TEXT NOT NULL,
           features TEXT[] NOT NULL DEFAULT '{}',
@@ -34,16 +34,16 @@ export async function ensureAuthSchema(): Promise<void> {
       `);
       await pool.query(`
         CREATE TABLE IF NOT EXISTS sessions (
-          id SERIAL PRIMARY KEY,
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
           token VARCHAR(96) NOT NULL UNIQUE,
-          user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
           expires_at TIMESTAMPTZ NOT NULL,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
       `);
       await pool.query(`
         ALTER TABLE questions
-        ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id) ON DELETE CASCADE;
+        ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id) ON DELETE CASCADE;
       `);
     })().catch((err) => {
       globalForAuth.authSchemaPromise = undefined;
@@ -69,7 +69,7 @@ export class InvalidCurrentPasswordError extends Error {
 }
 
 export interface PublicUser {
-  id: number;
+  id: string;
   username: string;
   features: string[];
   createdAt: string;
@@ -87,7 +87,7 @@ export async function createUser(input: {
 
   try {
     const result = await pool.query<{
-      id: number;
+      id: string;
       username: string;
       features: string[];
       created_at: Date;
@@ -123,7 +123,7 @@ export async function verifyUserCredentials(
   await ensureAuthSchema();
   const pool = getPool();
   const result = await pool.query<{
-    id: number;
+    id: string;
     username: string;
     password_hash: string;
     features: string[];
@@ -151,7 +151,7 @@ export async function verifyUserCredentials(
 }
 
 export async function updateUserPassword(
-  userId: number,
+  userId: string,
   currentPassword: string,
   newPassword: string,
 ): Promise<void> {
@@ -183,7 +183,7 @@ export async function listAllUsers(): Promise<PublicUser[]> {
   await ensureAuthSchema();
   const pool = getPool();
   const result = await pool.query<{
-    id: number;
+    id: string;
     username: string;
     features: string[];
     created_at: Date;
@@ -203,7 +203,7 @@ export async function listAllUsers(): Promise<PublicUser[]> {
   }));
 }
 
-export async function createSession(userId: number): Promise<{
+export async function createSession(userId: string): Promise<{
   token: string;
   expiresAt: Date;
 }> {
@@ -260,7 +260,7 @@ export async function getAuthenticatedUser(
   await ensureAuthSchema();
   const pool = getPool();
   const result = await pool.query<{
-    id: number;
+    id: string;
     username: string;
     features: string[];
   }>(

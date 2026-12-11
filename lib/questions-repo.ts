@@ -9,7 +9,7 @@ import {
 } from "@/lib/questions";
 
 interface QuestionRow {
-  id: number;
+  id: string;
   question: string;
   options: string[];
   answer: string;
@@ -45,7 +45,7 @@ function mapRow(row: QuestionRow): QuestionRecord {
 }
 
 export async function listAllQuestions(
-  userId?: number,
+  userId?: string,
 ): Promise<QuestionRecord[]> {
   await ensureSchema();
   const pool = getPool();
@@ -63,7 +63,7 @@ export async function listAllQuestions(
 
 export async function listSimuladoQuestions(
   now: Date = new Date(),
-  userId?: number,
+  userId?: string,
 ): Promise<QuestionRecord[]> {
   const all = await listAllQuestions(userId);
   return sortDailySimulado(all, now);
@@ -71,7 +71,7 @@ export async function listSimuladoQuestions(
 
 export async function createQuestions(
   inputs: QuestionInput[],
-  userId?: number,
+  userId?: string,
 ): Promise<{ inserted: QuestionRecord[]; skippedCount: number }> {
   await ensureSchema();
   const pool = getPool();
@@ -129,9 +129,9 @@ export async function createQuestions(
 }
 
 export async function updateQuestion(
-  id: number,
+  id: string,
   input: QuestionInput,
-  userId?: number,
+  userId?: string,
 ): Promise<QuestionRecord | null> {
   await ensureSchema();
   const pool = getPool();
@@ -181,10 +181,10 @@ export async function updateQuestion(
 }
 
 export async function answerQuestion(
-  id: number,
+  id: string,
   userAnswer: string,
   now: Date = new Date(),
-  userId?: number,
+  userId?: string,
 ) {
   await ensureSchema();
   const pool = getPool();
@@ -251,8 +251,8 @@ export async function answerQuestion(
 }
 
 export async function deleteQuestion(
-  id: number,
-  userId?: number,
+  id: string,
+  userId?: string,
 ): Promise<boolean> {
   await ensureSchema();
   const pool = getPool();
@@ -266,7 +266,7 @@ export async function deleteQuestion(
   return (result.rowCount ?? 0) > 0;
 }
 
-export async function deleteAllQuestions(userId?: number): Promise<number> {
+export async function deleteAllQuestions(userId?: string): Promise<number> {
   await ensureSchema();
   const pool = getPool();
   const result =

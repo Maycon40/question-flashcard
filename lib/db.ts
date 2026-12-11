@@ -22,7 +22,7 @@ export async function ensureSchema(): Promise<void> {
       const pool = getPool();
       await pool.query(`
         CREATE TABLE IF NOT EXISTS questions (
-          id SERIAL PRIMARY KEY,
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
           question TEXT NOT NULL,
           options JSONB NOT NULL DEFAULT '[]'::jsonb,
           answer TEXT NOT NULL,
@@ -44,8 +44,8 @@ export async function ensureSchema(): Promise<void> {
       `);
       await pool.query(`
         CREATE TABLE IF NOT EXISTS question_attempts (
-          id SERIAL PRIMARY KEY,
-          question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+          id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+          question_id UUID NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
           user_answer TEXT NOT NULL,
           is_correct BOOLEAN NOT NULL,
           answered_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
