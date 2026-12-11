@@ -3,6 +3,7 @@
 - Mantenha interface, metadados (`pt-BR`) e `README.md` em português do Brasil.
 - Execute `npm run lint` e `npm run build` após alterações no código.
 - Atualize o `README.md` ao adicionar dependências, variáveis de ambiente, rotas ou scripts.
+- Toda rota do site deve ter um teste E2E que acesse o servidor e o banco de dados reais (sem mocks).
 
 <!-- BEGIN:nextjs-agent-rules -->
 

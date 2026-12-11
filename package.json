@@ -11,6 +11,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:build": "npm run build && vitest run",
+    "db:up": "docker compose up -d",
+    "db:down": "docker compose down",
     "prepare": "husky"
   },
   "dependencies": {
@@ -26,6 +28,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitest/eslint-plugin": "^1.6.28",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "eslint-config-prettier": "^10.2.0",

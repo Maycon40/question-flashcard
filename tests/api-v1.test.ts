@@ -1,0 +1,243 @@
+import { spawn, type ChildProcess } from "node:child_process";
+import net from "node:net";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+
+function getFreePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.unref();
+    server.on("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      if (!address || typeof address === "string") {
+        server.close();
+        reject(new Error("Não foi possível obter uma porta livre."));
+        return;
+      }
+      const { port } = address;
+      server.close((err) => {
+        if (err) reject(err);
+        else resolve(port);
+      });
+    });
+  });
+}
+
+async function waitForServer(
+  url: string,
+  proc: ChildProcess,
+  timeoutMs = 30000,
+) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (proc.exitCode !== null) {
+      throw new Error(
+        `Servidor Next.js encerrou prematuramente com código ${proc.exitCode}.`,
+      );
+    }
+    try {
+      const res = await fetch(url);
+      if (res.status > 0) return;
+    } catch {
+      // Aguardando servidor ficar pronto
+    }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  throw new Error(`Timeout aguardando o servidor responder em ${url}.`);
+}
+
+function stopServer(proc: ChildProcess | null): Promise<void> {
+  if (!proc || proc.exitCode !== null) return Promise.resolve();
+  return new Promise((resolve) => {
+    const forceTimer = setTimeout(() => {
+      if (proc.exitCode === null) {
+        proc.kill("SIGKILL");
+      }
+    }, 5000);
+
+    proc.once("exit", () => {
+      clearTimeout(forceTimer);
+      resolve();
+    });
+
+    proc.kill("SIGTERM");
+  });
+}
+
+const samplePayload = {
+  question: "Qual a capital do Brasil?",
+  options: ["São Paulo", "Brasília", "Rio de Janeiro"],
+  answer: "Brasília",
+  comment: "Inaugurada em 1960.",
+  topics: ["Geografia"],
+};
+
+describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
+  let serverProcess: ChildProcess | null = null;
+  let baseUrl = "";
+
+  beforeAll(async () => {
+    const port = await getFreePort();
+    baseUrl = `http://127.0.0.1:${port}`;
+    const nextBin = `${process.cwd()}/node_modules/.bin/next`;
+
+    serverProcess = spawn(
+      nextBin,
+      ["start", "-p", String(port), "-H", "127.0.0.1"],
+      {
+        cwd: process.cwd(),
+        stdio: "ignore",
+      },
+    );
+
+    await waitForServer(`${baseUrl}/api/v1/status`, serverProcess);
+  });
+
+  beforeEach(async () => {
+    await fetch(`${baseUrl}/api/v1/questions`, { method: "DELETE" });
+  });
+
+  afterAll(async () => {
+    if (baseUrl) {
+      await fetch(`${baseUrl}/api/v1/questions`, { method: "DELETE" }).catch(
+        () => undefined,
+      );
+    }
+    await stopServer(serverProcess);
+  });
+
+  it("GET /api/v1/status retorna status ok e a data/hora atual em ISO 8601", async () => {
+    const before = Date.now();
+    const res = await fetch(`${baseUrl}/api/v1/status`);
+    const after = Date.now();
+
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.status).toBe("ok");
+    expect(typeof body.updated_at).toBe("string");
+
+    const parsedTime = Date.parse(body.updated_at);
+    expect(Number.isNaN(parsedTime)).toBe(false);
+    expect(parsedTime).toBeGreaterThanOrEqual(before - 1000);
+    expect(parsedTime).toBeLessThanOrEqual(after + 1000);
+
+    expect(typeof body.dependencies?.database?.version).toBe("string");
+    expect(body.dependencies.database.version.length).toBeGreaterThan(0);
+    expect(typeof body.dependencies.database.max_connections).toBe("number");
+    expect(body.dependencies.database.max_connections).toBeGreaterThan(0);
+    expect(typeof body.dependencies.database.opened_connections).toBe("number");
+    expect(body.dependencies.database.opened_connections).toBeGreaterThan(0);
+  });
+
+  it("GET /api/v1/status responde sem erro (teste sem expect)", async () => {
+    await fetch(`${baseUrl}/api/v1/status`);
+  });
+
+  it("POST, GET, PATCH, DELETE /api/v1/questions e /api/v1/questions/[id] persistem no banco", async () => {
+    const postRes = await fetch(`${baseUrl}/api/v1/questions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(samplePayload),
+    });
+    expect(postRes.status).toBe(201);
+    const postBody = await postRes.json();
+    expect(postBody.insertedCount).toBe(1);
+    const createdId = postBody.questions[0].id;
+
+    const listRes = await fetch(`${baseUrl}/api/v1/questions`);
+    expect(listRes.status).toBe(200);
+    const listBody = await listRes.json();
+    expect(listBody.questions).toHaveLength(1);
+    expect(listBody.questions[0].id).toBe(createdId);
+
+    const simuladoRes = await fetch(
+      `${baseUrl}/api/v1/questions?mode=simulado`,
+    );
+    expect(simuladoRes.status).toBe(200);
+    const simuladoBody = await simuladoRes.json();
+    expect(simuladoBody.questions).toHaveLength(1);
+
+    const patchRes = await fetch(`${baseUrl}/api/v1/questions/${createdId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...samplePayload,
+        question: "Qual é a capital federal do Brasil?",
+      }),
+    });
+    expect(patchRes.status).toBe(200);
+    const patchBody = await patchRes.json();
+    expect(patchBody.question.question).toBe(
+      "Qual é a capital federal do Brasil?",
+    );
+
+    const deleteOneRes = await fetch(
+      `${baseUrl}/api/v1/questions/${createdId}`,
+      { method: "DELETE" },
+    );
+    expect(deleteOneRes.status).toBe(200);
+    expect(await deleteOneRes.json()).toEqual({ deleted: true });
+
+    const notFoundRes = await fetch(
+      `${baseUrl}/api/v1/questions/${createdId}`,
+      { method: "DELETE" },
+    );
+    expect(notFoundRes.status).toBe(404);
+  });
+
+  it("POST /api/v1/questions/[id]/answer, GET /api/v1/stats e GET /api/v1/questions/export funcionam ponta a ponta", async () => {
+    const postRes = await fetch(`${baseUrl}/api/v1/questions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(samplePayload),
+    });
+    const { questions } = await postRes.json();
+    const createdId = questions[0].id;
+
+    const answerRes = await fetch(
+      `${baseUrl}/api/v1/questions/${createdId}/answer`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userAnswer: "Brasília" }),
+      },
+    );
+    expect(answerRes.status).toBe(200);
+    const answerBody = await answerRes.json();
+    expect(answerBody.isCorrect).toBe(true);
+
+    const statsRes = await fetch(`${baseUrl}/api/v1/stats`);
+    expect(statsRes.status).toBe(200);
+    const statsBody = await statsRes.json();
+    expect(statsBody.totalQuestions).toBe(1);
+    expect(statsBody.totalAttempts).toBeGreaterThanOrEqual(1);
+
+    const exportRes = await fetch(`${baseUrl}/api/v1/questions/export`);
+    expect(exportRes.status).toBe(200);
+    expect(exportRes.headers.get("Content-Disposition")).toContain("attachment");
+    const exported = JSON.parse(await exportRes.text());
+    expect(exported).toHaveLength(1);
+    expect(exported[0].question).toBe(samplePayload.question);
+  });
+
+  it("retorna 400 para payloads inválidos nas rotas /api/v1", async () => {
+    const invalidJsonRes = await fetch(`${baseUrl}/api/v1/questions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{invalid",
+    });
+    expect(invalidJsonRes.status).toBe(400);
+
+    const invalidQuestionRes = await fetch(`${baseUrl}/api/v1/questions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question: "" }),
+    });
+    expect(invalidQuestionRes.status).toBe(400);
+
+    const invalidIdRes = await fetch(`${baseUrl}/api/v1/questions/abc`, {
+      method: "DELETE",
+    });
+    expect(invalidIdRes.status).toBe(400);
+  });
+});

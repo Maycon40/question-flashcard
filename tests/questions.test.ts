@@ -20,16 +20,16 @@ describe("Validação e importação de questões", () => {
       topics: ["Geografia", "Brasil"],
     });
 
-    expect(res.ok).toBe(true);
-    if (res.ok) {
-      expect(res.data).toEqual({
+    expect(res).toEqual({
+      ok: true,
+      data: {
         question: "Qual a capital do Brasil?",
         options: ["São Paulo", "Brasília", "Rio de Janeiro"],
         answer: "Brasília",
         comment: "Brasília foi inaugurada em 1960.",
         topics: ["Geografia", "Brasil"],
-      });
-    }
+      },
+    });
   });
 
   it("rejeita questão sem pergunta ou sem resposta", () => {
@@ -43,10 +43,9 @@ describe("Validação e importação de questões", () => {
       { question: "Q2?", answer: "R2", topics: "T1, T2" },
     ]);
     expect(fromArray.ok).toBe(true);
-    if (fromArray.ok) {
-      expect(fromArray.data).toHaveLength(2);
-      expect(fromArray.data[1].topics).toEqual(["T1", "T2"]);
-    }
+    if (!fromArray.ok) throw new Error("Esperado sucesso na validação");
+    expect(fromArray.data).toHaveLength(2);
+    expect(fromArray.data[1].topics).toEqual(["T1", "T2"]);
 
     const fromWrapper = parseQuestionsPayload({
       questions: [{ question: "Q3?", answer: "R3" }],
