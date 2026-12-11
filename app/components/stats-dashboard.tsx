@@ -25,7 +25,7 @@ export function StatsDashboard() {
       try {
         setLoading(true);
         setErrorMsg(null);
-        const res = await fetch("/api/stats", { cache: "no-store" });
+        const res = await fetch("/api/v1/stats", { cache: "no-store" });
         if (!res.ok) {
           throw new Error("Não foi possível carregar as estatísticas.");
         }

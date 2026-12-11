@@ -78,8 +78,8 @@ export default function FlashcardApp() {
     setErrorMsg(null);
     try {
       const [allRes, simRes] = await Promise.all([
-        fetch("/api/questions", { cache: "no-store" }),
-        fetch("/api/questions?mode=simulado", { cache: "no-store" }),
+        fetch("/api/v1/questions", { cache: "no-store" }),
+        fetch("/api/v1/questions?mode=simulado", { cache: "no-store" }),
       ]);
 
       if (!allRes.ok || !simRes.ok) {
@@ -175,11 +175,14 @@ export default function FlashcardApp() {
     setSubmittingAnswer(true);
     setErrorMsg(null);
     try {
-      const res = await fetch(`/api/questions/${currentQuestion.id}/answer`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userAnswer: selectedAnswer }),
-      });
+      const res = await fetch(
+        `/api/v1/questions/${currentQuestion.id}/answer`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userAnswer: selectedAnswer }),
+        },
+      );
 
       const data = (await res.json()) as AnswerFeedback & { error?: string };
       if (!res.ok) {
@@ -222,7 +225,7 @@ export default function FlashcardApp() {
       .filter((t) => t.length > 0);
 
     try {
-      const res = await fetch("/api/questions", {
+      const res = await fetch("/api/v1/questions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -274,7 +277,7 @@ export default function FlashcardApp() {
       const text = await file.text();
       const parsed: unknown = JSON.parse(text);
 
-      const res = await fetch("/api/questions", {
+      const res = await fetch("/api/v1/questions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(parsed),
@@ -325,16 +328,19 @@ export default function FlashcardApp() {
 
     try {
       if (confirmAction.type === "single") {
-        const res = await fetch(`/api/questions/${confirmAction.question.id}`, {
-          method: "DELETE",
-        });
+        const res = await fetch(
+          `/api/v1/questions/${confirmAction.question.id}`,
+          {
+            method: "DELETE",
+          },
+        );
         if (!res.ok) {
           setErrorMsg("Não foi possível remover a questão.");
           return;
         }
         setSuccessMsg("Questão removida com sucesso.");
       } else {
-        const res = await fetch("/api/questions", { method: "DELETE" });
+        const res = await fetch("/api/v1/questions", { method: "DELETE" });
         if (!res.ok) {
           setErrorMsg("Não foi possível remover todas as questões.");
           return;
@@ -382,7 +388,7 @@ export default function FlashcardApp() {
       .filter((t) => t.length > 0);
 
     try {
-      const res = await fetch(`/api/questions/${editingQuestion.id}`, {
+      const res = await fetch(`/api/v1/questions/${editingQuestion.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -480,7 +486,7 @@ export default function FlashcardApp() {
             Estatísticas
           </Link>
           <a
-            href="/api/questions/export"
+            href="/api/v1/questions/export"
             download="questoes.json"
             className="inline-flex items-center gap-2 rounded-xl border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-800 transition hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
           >

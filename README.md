@@ -19,6 +19,7 @@ Projeto básico em **Next.js** para o **Flashcard de Questões**.
 
 - [Node.js](https://nodejs.org/) (compatível com Next.js 16; testado com Node.js v24)
 - `npm` (gerenciador de pacotes padrão configurado via `package-lock.json`)
+- [Docker](https://www.docker.com/) e Docker Compose (opcional, para rodar o PostgreSQL localmente)
 - Banco de dados **PostgreSQL** acessível via `DATABASE_URL` (veja `.env.example`)
 
 ## Instalação
@@ -41,31 +42,41 @@ npm install
 | `npm run format:check` | Verifica a formatação dos arquivos sem modificá-los (`prettier --check .`).               |
 | `npm run test`         | Executa os testes com Vitest (`vitest run`).                                              |
 | `npm run test:build`   | Executa o build de produção e valida as rotas com Vitest (`npm run build && vitest run`). |
+| `npm run db:up`        | Sobe o container do PostgreSQL em segundo plano via Docker Compose.                       |
+| `npm run db:down`      | Para e remove o container do PostgreSQL mantendo os dados no volume.                      |
 | `npm run prepare`      | Ativa os hooks Git do Husky (`husky`, executado automaticamente no `npm install`).        |
 
 ## Executando localmente
 
 1. Configure a variável de ambiente `DATABASE_URL` em `.env.local` (baseado em `.env.example`).
-2. Inicie o servidor de desenvolvimento:
+2. Suba o banco de dados PostgreSQL com Docker:
+
+   ```bash
+   npm run db:up
+   ```
+
+3. Inicie o servidor de desenvolvimento:
 
    ```bash
    npm run dev
    ```
 
-3. Acesse [http://localhost:3000](http://localhost:3000) no navegador.
-4. Edite `app/page.tsx` para atualizar a página inicial com recarregamento automático.
+4. Acesse [http://localhost:3000](http://localhost:3000) no navegador.
+5. Edite `app/page.tsx` para atualizar a página inicial com recarregamento automático.
 
 ## Estrutura do projeto
 
 ```text
 .
 ├── app/
-│   ├── api/
+│   ├── api/v1/
+│   │   ├── status/route.ts           # GET (status e data/hora atual da API)
+│   │   ├── stats/route.ts            # GET (estatísticas de desempenho)
 │   │   └── questions/
-│   │       ├── route.ts              # GET (listar/simulado) e POST (cadastro manual/JSON)
+│   │       ├── route.ts              # GET (listar/simulado), POST (cadastro) e DELETE (limpar)
 │   │       ├── export/route.ts       # GET (download das questões em JSON)
 │   │       └── [id]/
-│   │           ├── route.ts          # DELETE (remover questão)
+│   │           ├── route.ts          # PATCH (editar) e DELETE (remover questão)
 │   │           └── answer/route.ts   # POST (avaliar resposta e agendar revisão)
 │   ├── components/
 │   │   └── flashcard-app.tsx         # Interface principal (Simulado, Cadastro, Banco)
