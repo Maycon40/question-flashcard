@@ -61,8 +61,8 @@ npm install
    npm run dev
    ```
 
-3. Acesse [http://localhost:3000](http://localhost:3000) no navegador.
-4. Edite `app/page.tsx` para atualizar a página inicial com recarregamento automático.
+4. Acesse [http://localhost:3000](http://localhost:3000) no navegador.
+5. Edite `app/page.tsx` para atualizar a página inicial com recarregamento automático.
 
 ## Estrutura do projeto
 

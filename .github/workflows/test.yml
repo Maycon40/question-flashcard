@@ -15,6 +15,21 @@ jobs:
     name: Build e Vitest
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: question_flashcard
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     steps:
       - name: Baixar código do repositório
         uses: actions/checkout@v7
@@ -32,4 +47,6 @@ jobs:
         run: npm run build
 
       - name: Executar testes
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/question_flashcard
         run: npm test

@@ -175,11 +175,14 @@ export default function FlashcardApp() {
     setSubmittingAnswer(true);
     setErrorMsg(null);
     try {
-      const res = await fetch(`/api/v1/questions/${currentQuestion.id}/answer`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userAnswer: selectedAnswer }),
-      });
+      const res = await fetch(
+        `/api/v1/questions/${currentQuestion.id}/answer`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userAnswer: selectedAnswer }),
+        },
+      );
 
       const data = (await res.json()) as AnswerFeedback & { error?: string };
       if (!res.ok) {
@@ -325,9 +328,12 @@ export default function FlashcardApp() {
 
     try {
       if (confirmAction.type === "single") {
-        const res = await fetch(`/api/v1/questions/${confirmAction.question.id}`, {
-          method: "DELETE",
-        });
+        const res = await fetch(
+          `/api/v1/questions/${confirmAction.question.id}`,
+          {
+            method: "DELETE",
+          },
+        );
         if (!res.ok) {
           setErrorMsg("Não foi possível remover a questão.");
           return;
