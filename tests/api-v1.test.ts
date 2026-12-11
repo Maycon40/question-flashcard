@@ -129,10 +129,6 @@ describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
     expect(body.dependencies.database.opened_connections).toBeGreaterThan(0);
   });
 
-  it("GET /api/v1/status responde sem erro (teste sem expect)", async () => {
-    await fetch(`${baseUrl}/api/v1/status`);
-  });
-
   it("POST, GET, PATCH, DELETE /api/v1/questions e /api/v1/questions/[id] persistem no banco", async () => {
     const postRes = await fetch(`${baseUrl}/api/v1/questions`, {
       method: "POST",
@@ -214,7 +210,9 @@ describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
 
     const exportRes = await fetch(`${baseUrl}/api/v1/questions/export`);
     expect(exportRes.status).toBe(200);
-    expect(exportRes.headers.get("Content-Disposition")).toContain("attachment");
+    expect(exportRes.headers.get("Content-Disposition")).toContain(
+      "attachment",
+    );
     const exported = JSON.parse(await exportRes.text());
     expect(exported).toHaveLength(1);
     expect(exported[0].question).toBe(samplePayload.question);
