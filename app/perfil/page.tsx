@@ -5,9 +5,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Navbar } from "@/app/components/navbar";
 
 interface CurrentUser {
-  id: number;
+  id: string;
   username: string;
-  features: string[];
 }
 
 export default function PerfilPage() {
@@ -118,16 +117,7 @@ export default function PerfilPage() {
             Informações da sua conta e permissões de acesso.
           </p>
 
-          <dl className="mt-6 grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950">
-              <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-                ID do Usuário
-              </dt>
-              <dd className="mt-1 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                #{user.id}
-              </dd>
-            </div>
-
+          <dl className="mt-6">
             <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-800 dark:bg-zinc-950">
               <dt className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
                 Nome de Usuário
@@ -137,22 +127,6 @@ export default function PerfilPage() {
               </dd>
             </div>
           </dl>
-
-          <div className="mt-6">
-            <h2 className="text-xs font-medium uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
-              Permissões (Features)
-            </h2>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {user.features.map((feature) => (
-                <span
-                  key={feature}
-                  className="rounded-lg border border-zinc-200 bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
-                >
-                  {feature}
-                </span>
-              ))}
-            </div>
-          </div>
         </section>
 
         <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
