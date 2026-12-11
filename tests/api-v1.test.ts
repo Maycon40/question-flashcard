@@ -75,6 +75,7 @@ const samplePayload = {
 describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
   let serverProcess: ChildProcess | null = null;
   let baseUrl = "";
+  let authHeaders: Record<string, string> = {};
 
   beforeAll(async () => {
     const port = await getFreePort();
@@ -91,17 +92,39 @@ describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
     );
 
     await waitForServer(`${baseUrl}/api/v1/status`, serverProcess);
+
+    const testUsername = `e2e_user_${Date.now()}`;
+    const testPassword = "senha_segura_123";
+    await fetch(`${baseUrl}/api/v1/users`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: testUsername, password: testPassword }),
+    });
+
+    const loginRes = await fetch(`${baseUrl}/api/v1/sessions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: testUsername, password: testPassword }),
+    });
+    const loginBody = (await loginRes.json()) as { token?: string };
+    authHeaders = loginBody.token
+      ? { Authorization: `Bearer ${loginBody.token}` }
+      : {};
   });
 
   beforeEach(async () => {
-    await fetch(`${baseUrl}/api/v1/questions`, { method: "DELETE" });
+    await fetch(`${baseUrl}/api/v1/questions`, {
+      method: "DELETE",
+      headers: authHeaders,
+    });
   });
 
   afterAll(async () => {
     if (baseUrl) {
-      await fetch(`${baseUrl}/api/v1/questions`, { method: "DELETE" }).catch(
-        () => undefined,
-      );
+      await fetch(`${baseUrl}/api/v1/questions`, {
+        method: "DELETE",
+        headers: authHeaders,
+      }).catch(() => undefined);
     }
     await stopServer(serverProcess);
   });
@@ -221,21 +244,93 @@ describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
   it("retorna 400 para payloads inválidos nas rotas /api/v1", async () => {
     const invalidJsonRes = await fetch(`${baseUrl}/api/v1/questions`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authHeaders },
       body: "{invalid",
     });
     expect(invalidJsonRes.status).toBe(400);
 
     const invalidQuestionRes = await fetch(`${baseUrl}/api/v1/questions`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authHeaders },
       body: JSON.stringify({ question: "" }),
     });
     expect(invalidQuestionRes.status).toBe(400);
 
     const invalidIdRes = await fetch(`${baseUrl}/api/v1/questions/abc`, {
       method: "DELETE",
+      headers: authHeaders,
     });
     expect(invalidIdRes.status).toBe(400);
+  });
+
+  it("valida cadastro, login, autorização por features e rota de migrations", async () => {
+    const anonUserRes = await fetch(`${baseUrl}/api/v1/user`);
+    expect(anonUserRes.status).toBe(401);
+
+    const anonMigrationsRes = await fetch(`${baseUrl}/api/v1/migrations`);
+    expect(anonMigrationsRes.status).toBe(401);
+
+    const meRes = await fetch(`${baseUrl}/api/v1/user`, {
+      headers: authHeaders,
+    });
+    expect(meRes.status).toBe(200);
+    const meBody = (await meRes.json()) as {
+      user: { username: string; features: string[] };
+    };
+    expect(meBody.user.features).toContain("read:user");
+    expect(meBody.user.features).toContain("create:question");
+
+    const listUsersForbidden = await fetch(`${baseUrl}/api/v1/users`, {
+      headers: authHeaders,
+    });
+    expect(listUsersForbidden.status).toBe(403);
+
+    const migrationsForbidden = await fetch(`${baseUrl}/api/v1/migrations`, {
+      headers: authHeaders,
+    });
+    expect(migrationsForbidden.status).toBe(403);
+
+    const { ADMIN_ONLY_FEATURES, DEFAULT_USER_FEATURES } =
+      await import("@/lib/authorization");
+    const adminUsername = `admin_${Date.now()}`;
+    const adminPassword = "admin_password_123";
+    const { createUser } = await import("@/lib/auth-repo");
+    await createUser({
+      username: adminUsername,
+      password: adminPassword,
+      features: [...DEFAULT_USER_FEATURES, ...ADMIN_ONLY_FEATURES],
+    });
+
+    const adminLoginRes = await fetch(`${baseUrl}/api/v1/sessions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: adminUsername,
+        password: adminPassword,
+      }),
+    });
+    expect(adminLoginRes.status).toBe(201);
+    const adminLoginBody = (await adminLoginRes.json()) as { token: string };
+    const adminHeaders = { Authorization: `Bearer ${adminLoginBody.token}` };
+
+    const adminUsersRes = await fetch(`${baseUrl}/api/v1/users`, {
+      headers: adminHeaders,
+    });
+    expect(adminUsersRes.status).toBe(200);
+    const adminUsersBody = (await adminUsersRes.json()) as {
+      users: Array<{ username: string }>;
+    };
+    expect(adminUsersBody.users.length).toBeGreaterThanOrEqual(2);
+
+    const adminMigrationsGet = await fetch(`${baseUrl}/api/v1/migrations`, {
+      headers: adminHeaders,
+    });
+    expect(adminMigrationsGet.status).toBe(200);
+
+    const adminMigrationsPost = await fetch(`${baseUrl}/api/v1/migrations`, {
+      method: "POST",
+      headers: adminHeaders,
+    });
+    expect([200, 201]).toContain(adminMigrationsPost.status);
   });
 });
