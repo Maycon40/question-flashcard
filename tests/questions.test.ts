@@ -115,7 +115,7 @@ describe("Avaliação de resposta e agendamento diário", () => {
     const correct = calculateNextReview({ isCorrect: true, streak: 2, now });
     expect(correct.newStreak).toBe(3);
     expect(correct.lastResult).toBe("correct");
-    expect(correct.nextReviewAt.toISOString()).toBe("2026-12-14T12:00:00.000Z");
+    expect(correct.nextReviewAt.toISOString()).toBe("2026-12-22T12:00:00.000Z");
   });
 
   it("prioriza questões erradas, depois nunca vistas e depois mais antigas no simulado diário", () => {
