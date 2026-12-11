@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { requireFeature } from "@/lib/auth-repo";
 import { answerQuestion } from "@/lib/questions-repo";
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
@@ -11,8 +14,7 @@ export async function POST(
 
   try {
     const { id } = await context.params;
-    const numericId = Number(id);
-    if (!Number.isInteger(numericId) || numericId <= 0) {
+    if (!UUID_REGEX.test(id)) {
       return NextResponse.json({ error: "ID inválido." }, { status: 400 });
     }
 
@@ -32,7 +34,7 @@ export async function POST(
     }
 
     const result = await answerQuestion(
-      numericId,
+      id,
       userAnswer,
       new Date(),
       auth.user?.id,

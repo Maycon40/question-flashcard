@@ -31,7 +31,7 @@ export type Feature =
   | (typeof ADMIN_ONLY_FEATURES)[number];
 
 export interface AuthUser {
-  id: number;
+  id: string;
   username: string;
   features: string[];
 }

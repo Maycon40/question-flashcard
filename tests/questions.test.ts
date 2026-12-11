@@ -138,7 +138,7 @@ describe("Avaliação de resposta e agendamento diário", () => {
     const questions: QuestionRecord[] = [
       {
         ...base,
-        id: 1,
+        id: "1",
         lastResult: "correct",
         lastSeenAt: "2026-12-08T12:00:00.000Z",
         nextReviewAt: "2026-12-10T10:00:00.000Z",
@@ -146,7 +146,7 @@ describe("Avaliação de resposta e agendamento diário", () => {
       },
       {
         ...base,
-        id: 2,
+        id: "2",
         lastResult: null,
         lastSeenAt: null,
         nextReviewAt: "2026-12-10T12:00:00.000Z",
@@ -154,7 +154,7 @@ describe("Avaliação de resposta e agendamento diário", () => {
       },
       {
         ...base,
-        id: 3,
+        id: "3",
         lastResult: "wrong",
         lastSeenAt: "2026-12-09T12:00:00.000Z",
         nextReviewAt: "2026-12-10T11:00:00.000Z",
@@ -162,7 +162,7 @@ describe("Avaliação de resposta e agendamento diário", () => {
       },
       {
         ...base,
-        id: 4,
+        id: "4",
         lastResult: "correct",
         lastSeenAt: "2026-12-10T11:00:00.000Z",
         nextReviewAt: "2026-12-12T12:00:00.000Z",
@@ -173,6 +173,6 @@ describe("Avaliação de resposta e agendamento diário", () => {
     expect(isQuestionDue(questions[3], now)).toBe(false);
 
     const ordered = sortDailySimulado(questions, now);
-    expect(ordered.map((q) => q.id)).toEqual([3, 2, 1]);
+    expect(ordered.map((q) => q.id)).toEqual(["3", "2", "1"]);
   });
 });

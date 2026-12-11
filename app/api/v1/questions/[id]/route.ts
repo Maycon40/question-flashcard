@@ -3,6 +3,9 @@ import { requireFeature } from "@/lib/auth-repo";
 import { validateQuestionInput } from "@/lib/questions";
 import { deleteQuestion, updateQuestion } from "@/lib/questions-repo";
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
@@ -12,8 +15,7 @@ export async function PATCH(
 
   try {
     const { id } = await context.params;
-    const numericId = Number(id);
-    if (!Number.isInteger(numericId) || numericId <= 0) {
+    if (!UUID_REGEX.test(id)) {
       return NextResponse.json({ error: "ID inválido." }, { status: 400 });
     }
 
@@ -23,7 +25,7 @@ export async function PATCH(
       return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
 
-    const updated = await updateQuestion(numericId, parsed.data, auth.user?.id);
+    const updated = await updateQuestion(id, parsed.data, auth.user?.id);
     if (!updated) {
       return NextResponse.json(
         { error: "Questão não encontrada." },
@@ -56,12 +58,11 @@ export async function DELETE(
 
   try {
     const { id } = await context.params;
-    const numericId = Number(id);
-    if (!Number.isInteger(numericId) || numericId <= 0) {
+    if (!UUID_REGEX.test(id)) {
       return NextResponse.json({ error: "ID inválido." }, { status: 400 });
     }
 
-    const deleted = await deleteQuestion(numericId, auth.user?.id);
+    const deleted = await deleteQuestion(id, auth.user?.id);
     if (!deleted) {
       return NextResponse.json(
         { error: "Questão não encontrada." },

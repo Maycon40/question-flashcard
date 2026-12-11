@@ -7,7 +7,7 @@ export interface QuestionInput {
 }
 
 export interface QuestionRecord extends QuestionInput {
-  id: number;
+  id: string;
   timesSeen: number;
   timesWrong: number;
   timesCorrect: number;
@@ -181,12 +181,23 @@ export function calculateNextReview({
   };
 }
 
+function toSaoPauloDateKey(date: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
 export function isQuestionDue(
   question: Pick<QuestionRecord, "lastSeenAt" | "nextReviewAt">,
   now: Date = new Date(),
 ): boolean {
   if (!question.lastSeenAt) return true;
-  return new Date(question.nextReviewAt).getTime() <= now.getTime();
+  return (
+    toSaoPauloDateKey(new Date(question.nextReviewAt)) <= toSaoPauloDateKey(now)
+  );
 }
 
 export function sortDailySimulado(
@@ -209,6 +220,6 @@ export function sortDailySimulado(
       if (aTime !== bTime) return aTime - bTime;
 
       if (b.timesWrong !== a.timesWrong) return b.timesWrong - a.timesWrong;
-      return a.id - b.id;
+      return a.id.localeCompare(b.id);
     });
 }
