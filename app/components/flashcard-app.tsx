@@ -104,8 +104,8 @@ export default function FlashcardApp() {
     async function init() {
       try {
         const [allRes, simRes] = await Promise.all([
-          fetch("/api/questions", { cache: "no-store" }),
-          fetch("/api/questions?mode=simulado", { cache: "no-store" }),
+          fetch("/api/v1/questions", { cache: "no-store" }),
+          fetch("/api/v1/questions?mode=simulado", { cache: "no-store" }),
         ]);
 
         if (!allRes.ok || !simRes.ok) {
@@ -480,7 +480,7 @@ export default function FlashcardApp() {
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/estatisticas"
+            href="/dashboard?tab=stats"
             className="inline-flex items-center gap-2 rounded-xl border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-800 transition hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
           >
             Estatísticas

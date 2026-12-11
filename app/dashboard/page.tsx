@@ -16,9 +16,13 @@ export default function DashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<"questions" | "stats">(
-    "questions",
-  );
+  const [activeTab, setActiveTab] = useState<"questions" | "stats">(() => {
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("tab") === "stats") return "stats";
+    }
+    return "questions";
+  });
 
   useEffect(() => {
     let active = true;
