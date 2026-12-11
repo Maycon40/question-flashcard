@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
-import { getPool } from "@/lib/db";
+import { ensureSchema, getPool } from "@/lib/db";
 import {
   type AuthUser,
   type Feature,
@@ -20,6 +20,7 @@ const globalForAuth = globalThis as unknown as {
 export async function ensureAuthSchema(): Promise<void> {
   if (!globalForAuth.authSchemaPromise) {
     globalForAuth.authSchemaPromise = (async () => {
+      await ensureSchema();
       const pool = getPool();
       await pool.query(`
         CREATE TABLE IF NOT EXISTS users (
