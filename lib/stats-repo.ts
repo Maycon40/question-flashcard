@@ -36,11 +36,20 @@ interface ErrorAttemptRow {
   times_wrong: number;
 }
 
+function toSaoPauloDateKey(date: Date): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(date);
+}
+
 export async function getStatistics(userId: string): Promise<StatisticsData> {
   await ensureSchema();
   const pool = getPool();
 
-  const [summaryRes, questionsCountRes, dailyRes, errorsRes] =
+  const [summaryRes, questionsCountRes, dailyRes, errorsRes, scheduleRes] =
     await Promise.all([
       pool.query<SummaryRow>(
         `
@@ -100,6 +109,14 @@ export async function getStatistics(userId: string): Promise<StatisticsData> {
       `,
         [userId],
       ),
+      pool.query<{ last_seen_at: Date | null; next_review_at: Date }>(
+        `
+        SELECT last_seen_at, next_review_at
+        FROM questions
+        WHERE user_id = $1
+      `,
+        [userId],
+      ),
     ]);
 
   const sRow = summaryRes.rows[0];
@@ -136,6 +153,35 @@ export async function getStatistics(userId: string): Promise<StatisticsData> {
     timesWrong: row.times_wrong,
   }));
 
+  const now = new Date();
+  const dayKeys: string[] = [];
+  const countsByDay = new Map<string, number>();
+  for (let offset = 0; offset < 7; offset += 1) {
+    const d = new Date(now.getTime() + offset * 24 * 60 * 60 * 1000);
+    const key = toSaoPauloDateKey(d);
+    dayKeys.push(key);
+    countsByDay.set(key, 0);
+  }
+
+  const todayKey = dayKeys[0];
+  for (const row of scheduleRes.rows) {
+    if (!row.last_seen_at) {
+      countsByDay.set(todayKey, (countsByDay.get(todayKey) ?? 0) + 1);
+      continue;
+    }
+    const reviewKey = toSaoPauloDateKey(row.next_review_at);
+    if (reviewKey <= todayKey) {
+      countsByDay.set(todayKey, (countsByDay.get(todayKey) ?? 0) + 1);
+    } else if (countsByDay.has(reviewKey)) {
+      countsByDay.set(reviewKey, (countsByDay.get(reviewKey) ?? 0) + 1);
+    }
+  }
+
+  const upcomingReviews = dayKeys.map((day) => ({
+    day,
+    count: countsByDay.get(day) ?? 0,
+  }));
+
   return {
     summary: {
       totalAttempts,
@@ -147,5 +193,6 @@ export async function getStatistics(userId: string): Promise<StatisticsData> {
     },
     dailyPerformance,
     recentErrors,
+    upcomingReviews,
   };
 }
