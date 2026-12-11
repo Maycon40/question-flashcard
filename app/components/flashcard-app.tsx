@@ -479,12 +479,6 @@ export default function FlashcardApp() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href="/dashboard?tab=stats"
-            className="inline-flex items-center gap-2 rounded-xl border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-800 transition hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
-          >
-            Estatísticas
-          </Link>
           <a
             href="/api/v1/questions/export"
             download="questoes.json"

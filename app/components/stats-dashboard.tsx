@@ -101,14 +101,6 @@ export function StatsDashboard() {
         >
           {errorMsg ?? "Erro ao carregar estatísticas."}
         </div>
-        <div>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 rounded-xl bg-zinc-950 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
-          >
-            Voltar ao Simulado
-          </Link>
-        </div>
       </div>
     );
   }
@@ -128,13 +120,6 @@ export function StatsDashboard() {
             errou.
           </p>
         </div>
-
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 rounded-xl bg-zinc-950 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-950 dark:bg-zinc-100 dark:text-zinc-950 dark:hover:bg-zinc-200"
-        >
-          Voltar ao Simulado
-        </Link>
       </div>
 
       {/* Cards de resumo */}

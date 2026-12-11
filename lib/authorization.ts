@@ -8,6 +8,7 @@ export const ANONYMOUS_FEATURES = [
 
 export const DEFAULT_USER_FEATURES = [
   "read:user",
+  "update:user",
   "read:questions",
   "create:question",
   "update:question",
