@@ -155,7 +155,7 @@ describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
   it("POST, GET, PATCH, DELETE /api/v1/questions e /api/v1/questions/[id] persistem no banco", async () => {
     const postRes = await fetch(`${baseUrl}/api/v1/questions`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authHeaders },
       body: JSON.stringify(samplePayload),
     });
     expect(postRes.status).toBe(201);
@@ -163,7 +163,9 @@ describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
     expect(postBody.insertedCount).toBe(1);
     const createdId = postBody.questions[0].id;
 
-    const listRes = await fetch(`${baseUrl}/api/v1/questions`);
+    const listRes = await fetch(`${baseUrl}/api/v1/questions`, {
+      headers: authHeaders,
+    });
     expect(listRes.status).toBe(200);
     const listBody = await listRes.json();
     expect(listBody.questions).toHaveLength(1);
@@ -171,6 +173,7 @@ describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
 
     const simuladoRes = await fetch(
       `${baseUrl}/api/v1/questions?mode=simulado`,
+      { headers: authHeaders },
     );
     expect(simuladoRes.status).toBe(200);
     const simuladoBody = await simuladoRes.json();
@@ -178,7 +181,7 @@ describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
 
     const patchRes = await fetch(`${baseUrl}/api/v1/questions/${createdId}`, {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authHeaders },
       body: JSON.stringify({
         ...samplePayload,
         question: "Qual é a capital federal do Brasil?",
@@ -192,14 +195,14 @@ describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
 
     const deleteOneRes = await fetch(
       `${baseUrl}/api/v1/questions/${createdId}`,
-      { method: "DELETE" },
+      { method: "DELETE", headers: authHeaders },
     );
     expect(deleteOneRes.status).toBe(200);
     expect(await deleteOneRes.json()).toEqual({ deleted: true });
 
     const notFoundRes = await fetch(
       `${baseUrl}/api/v1/questions/${createdId}`,
-      { method: "DELETE" },
+      { method: "DELETE", headers: authHeaders },
     );
     expect(notFoundRes.status).toBe(404);
   });
@@ -207,7 +210,7 @@ describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
   it("POST /api/v1/questions/[id]/answer, GET /api/v1/stats e GET /api/v1/questions/export funcionam ponta a ponta", async () => {
     const postRes = await fetch(`${baseUrl}/api/v1/questions`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...authHeaders },
       body: JSON.stringify(samplePayload),
     });
     const { questions } = await postRes.json();
@@ -217,7 +220,7 @@ describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
       `${baseUrl}/api/v1/questions/${createdId}/answer`,
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify({ userAnswer: "Brasília" }),
       },
     );
@@ -225,13 +228,17 @@ describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
     const answerBody = await answerRes.json();
     expect(answerBody.isCorrect).toBe(true);
 
-    const statsRes = await fetch(`${baseUrl}/api/v1/stats`);
+    const statsRes = await fetch(`${baseUrl}/api/v1/stats`, {
+      headers: authHeaders,
+    });
     expect(statsRes.status).toBe(200);
     const statsBody = await statsRes.json();
     expect(statsBody.summary.totalQuestions).toBe(1);
     expect(statsBody.summary.totalAttempts).toBeGreaterThanOrEqual(1);
 
-    const exportRes = await fetch(`${baseUrl}/api/v1/questions/export`);
+    const exportRes = await fetch(`${baseUrl}/api/v1/questions/export`, {
+      headers: authHeaders,
+    });
     expect(exportRes.status).toBe(200);
     expect(exportRes.headers.get("Content-Disposition")).toContain(
       "attachment",
