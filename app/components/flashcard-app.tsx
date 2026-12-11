@@ -56,6 +56,7 @@ export default function FlashcardApp() {
 
   // JSON import state
   const [importingJson, setImportingJson] = useState(false);
+  const [pastedJsonText, setPastedJsonText] = useState("");
 
   // Banco search, delete confirmation, and edit modal state
   const [searchTerm, setSearchTerm] = useState("");
@@ -265,16 +266,15 @@ export default function FlashcardApp() {
     }
   };
 
-  const handleJsonUpload = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
+  const importQuestionsFromJsonText = async (
+    text: string,
+    invalidJsonMessage: string,
+  ): Promise<boolean> => {
     setImportingJson(true);
     setErrorMsg(null);
     setSuccessMsg(null);
 
     try {
-      const text = await file.text();
       const parsed: unknown = JSON.parse(text);
 
       const res = await fetch("/api/v1/questions", {
@@ -289,8 +289,8 @@ export default function FlashcardApp() {
         error?: string;
       };
       if (!res.ok) {
-        setErrorMsg(data.error ?? "Erro ao importar arquivo JSON.");
-        return;
+        setErrorMsg(data.error ?? "Erro ao importar questões em JSON.");
+        return false;
       }
 
       const inserted = data.insertedCount ?? 0;
@@ -308,15 +308,69 @@ export default function FlashcardApp() {
         setSuccessMsg(`${inserted} questão(ões) importada(s) com sucesso!`);
       }
       await loadData();
+      return true;
     } catch (err) {
       if (err instanceof SyntaxError) {
-        setErrorMsg("O arquivo selecionado não contém um JSON válido.");
+        setErrorMsg(invalidJsonMessage);
       } else {
-        setErrorMsg("Não foi possível importar o arquivo JSON.");
+        setErrorMsg("Não foi possível importar as questões em JSON.");
       }
+      return false;
+    } finally {
+      setImportingJson(false);
+    }
+  };
+
+  const handleJsonUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      await importQuestionsFromJsonText(
+        text,
+        "O arquivo selecionado não contém um JSON válido.",
+      );
     } finally {
       e.target.value = "";
-      setImportingJson(false);
+    }
+  };
+
+  const handlePasteFromClipboard = async () => {
+    setErrorMsg(null);
+    if (!navigator.clipboard?.readText) {
+      setErrorMsg(
+        "Seu navegador não permite leitura automática. Cole o JSON manualmente no campo abaixo.",
+      );
+      return;
+    }
+
+    try {
+      const text = await navigator.clipboard.readText();
+      if (!text.trim()) {
+        setErrorMsg("A área de transferência está vazia.");
+        return;
+      }
+      setPastedJsonText(text);
+    } catch {
+      setErrorMsg(
+        "Não foi possível acessar a área de transferência. Cole o JSON manualmente no campo abaixo.",
+      );
+    }
+  };
+
+  const handlePastedJsonImport = async () => {
+    if (!pastedJsonText.trim()) {
+      setErrorMsg("Cole um JSON válido antes de importar.");
+      return;
+    }
+
+    const ok = await importQuestionsFromJsonText(
+      pastedJsonText,
+      "O texto colado não contém um JSON válido.",
+    );
+    if (ok) {
+      setPastedJsonText("");
     }
   };
 
@@ -680,9 +734,9 @@ export default function FlashcardApp() {
         <div
           role="tabpanel"
           aria-label="Cadastrar Questões"
-          className="grid gap-6 md:grid-cols-2"
+          className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2"
         >
-          <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+          <section className="min-w-0 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-6 dark:border-zinc-800 dark:bg-zinc-900">
             <h2 className="mb-4 text-lg font-semibold text-zinc-950 dark:text-zinc-50">
               Cadastro manual
             </h2>
@@ -760,24 +814,24 @@ export default function FlashcardApp() {
               <button
                 type="submit"
                 disabled={savingManual}
-                className="mt-1 cursor-pointer rounded-xl bg-zinc-950 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950"
+                className="mt-1 w-full cursor-pointer rounded-xl bg-zinc-950 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50 sm:w-auto dark:bg-zinc-100 dark:text-zinc-950"
               >
                 {savingManual ? "Salvando..." : "Salvar questão"}
               </button>
             </form>
           </section>
 
-          <section className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+          <section className="flex min-w-0 flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:p-6 dark:border-zinc-800 dark:bg-zinc-900">
             <h2 className="text-lg font-semibold text-zinc-950 dark:text-zinc-50">
-              Importar arquivo JSON
+              Importar JSON
             </h2>
             <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              Envie um arquivo <code className="font-mono">.json</code> contendo
-              um array de questões. Questões já cadastradas são ignoradas
-              automaticamente.
+              Envie um arquivo <code className="font-mono">.json</code> ou cole
+              o conteúdo copiado para a área de transferência. Questões já
+              cadastradas são ignoradas automaticamente.
             </p>
 
-            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-6 text-center transition hover:border-zinc-500 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-zinc-950 dark:border-zinc-700 dark:bg-zinc-800/50">
+            <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-4 text-center transition hover:border-zinc-500 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-zinc-950 sm:p-6 dark:border-zinc-700 dark:bg-zinc-800/50">
               <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
                 {importingJson ? "Importando..." : "Selecionar arquivo .json"}
               </span>
@@ -789,6 +843,43 @@ export default function FlashcardApp() {
                 className="sr-only"
               />
             </label>
+
+            <div className="flex flex-col gap-2.5 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3.5 sm:p-4 dark:border-zinc-800 dark:bg-zinc-800/30">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label
+                  htmlFor="paste-json-input"
+                  className="text-sm font-medium text-zinc-800 dark:text-zinc-200"
+                >
+                  Ou colar JSON diretamente
+                </label>
+                <button
+                  type="button"
+                  disabled={importingJson}
+                  onClick={() => void handlePasteFromClipboard()}
+                  className="cursor-pointer rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-xs font-medium text-zinc-800 transition hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                >
+                  Colar da área de transferência
+                </button>
+              </div>
+
+              <textarea
+                id="paste-json-input"
+                rows={5}
+                value={pastedJsonText}
+                onChange={(e) => setPastedJsonText(e.target.value)}
+                placeholder="Cole aqui o array JSON de questões..."
+                className="w-full rounded-xl border border-zinc-300 bg-white px-3 py-2 font-mono text-xs text-zinc-900 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+              />
+
+              <button
+                type="button"
+                disabled={importingJson || !pastedJsonText.trim()}
+                onClick={() => void handlePastedJsonImport()}
+                className="w-full cursor-pointer rounded-xl bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50 sm:w-auto dark:bg-zinc-100 dark:text-zinc-950"
+              >
+                {importingJson ? "Importando..." : "Importar JSON colado"}
+              </button>
+            </div>
 
             <div>
               <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
