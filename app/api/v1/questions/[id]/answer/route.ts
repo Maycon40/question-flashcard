@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
+import { requireFeature } from "@/lib/auth-repo";
 import { answerQuestion } from "@/lib/questions-repo";
 
 export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const auth = await requireFeature(request, "create:answer");
+  if (auth.response) return auth.response;
+
   try {
     const { id } = await context.params;
     const numericId = Number(id);

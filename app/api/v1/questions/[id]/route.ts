@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireFeature } from "@/lib/auth-repo";
 import { validateQuestionInput } from "@/lib/questions";
 import { deleteQuestion, updateQuestion } from "@/lib/questions-repo";
 
@@ -6,6 +7,9 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const auth = await requireFeature(request, "update:question");
+  if (auth.response) return auth.response;
+
   try {
     const { id } = await context.params;
     const numericId = Number(id);
@@ -44,9 +48,12 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
+  const auth = await requireFeature(request, "delete:question");
+  if (auth.response) return auth.response;
+
   try {
     const { id } = await context.params;
     const numericId = Number(id);
@@ -54,7 +61,7 @@ export async function DELETE(
       return NextResponse.json({ error: "ID inválido." }, { status: 400 });
     }
 
-    const deleted = await deleteQuestion(numericId);
+    const deleted = await deleteQuestion(numericId, auth.user?.id);
     if (!deleted) {
       return NextResponse.json(
         { error: "Questão não encontrada." },

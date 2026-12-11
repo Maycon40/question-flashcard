@@ -1,10 +1,13 @@
 import { connection, NextResponse } from "next/server";
+import { requireFeature } from "@/lib/auth-repo";
 import { listAllQuestions } from "@/lib/questions-repo";
 
-export async function GET() {
+export async function GET(request: Request) {
   await connection();
+  const auth = await requireFeature(request, "export:questions");
+  if (auth.response) return auth.response;
   try {
-    const questions = await listAllQuestions();
+    const questions = await listAllQuestions(auth.user?.id);
     const exportPayload = questions.map((q) => ({
       question: q.question,
       options: q.options,

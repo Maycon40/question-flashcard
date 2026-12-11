@@ -44,30 +44,46 @@ function mapRow(row: QuestionRow): QuestionRecord {
   };
 }
 
-export async function listAllQuestions(): Promise<QuestionRecord[]> {
+export async function listAllQuestions(
+  userId?: number,
+): Promise<QuestionRecord[]> {
   await ensureSchema();
   const pool = getPool();
-  const result = await pool.query<QuestionRow>(
-    `SELECT * FROM questions ORDER BY created_at DESC, id DESC`,
-  );
+  const result =
+    userId !== undefined
+      ? await pool.query<QuestionRow>(
+          `SELECT * FROM questions WHERE user_id = $1 ORDER BY created_at DESC, id DESC`,
+          [userId],
+        )
+      : await pool.query<QuestionRow>(
+          `SELECT * FROM questions ORDER BY created_at DESC, id DESC`,
+        );
   return result.rows.map(mapRow);
 }
 
 export async function listSimuladoQuestions(
   now: Date = new Date(),
+  userId?: number,
 ): Promise<QuestionRecord[]> {
-  const all = await listAllQuestions();
+  const all = await listAllQuestions(userId);
   return sortDailySimulado(all, now);
 }
 
 export async function createQuestions(
   inputs: QuestionInput[],
+  userId?: number,
 ): Promise<{ inserted: QuestionRecord[]; skippedCount: number }> {
   await ensureSchema();
   const pool = getPool();
-  const existingResult = await pool.query<{ question: string }>(
-    `SELECT question FROM questions`,
-  );
+  const existingResult =
+    userId !== undefined
+      ? await pool.query<{ question: string }>(
+          `SELECT question FROM questions WHERE user_id = $1`,
+          [userId],
+        )
+      : await pool.query<{ question: string }>(
+          `SELECT question FROM questions`,
+        );
   const { unique, skippedCount } = filterDuplicateQuestions(
     inputs,
     existingResult.rows,
@@ -86,8 +102,8 @@ export async function createQuestions(
     for (const item of unique) {
       const result = await client.query<QuestionRow>(
         `
-        INSERT INTO questions (question, options, answer, comment, topics)
-        VALUES ($1, $2::jsonb, $3, $4, $5::jsonb)
+        INSERT INTO questions (question, options, answer, comment, topics, user_id)
+        VALUES ($1, $2::jsonb, $3, $4, $5::jsonb, $6)
         RETURNING *
         `,
         [
@@ -96,6 +112,7 @@ export async function createQuestions(
           item.answer,
           item.comment,
           JSON.stringify(item.topics),
+          userId ?? null,
         ],
       );
       inserted.push(mapRow(result.rows[0]));
@@ -209,16 +226,28 @@ export async function answerQuestion(
   };
 }
 
-export async function deleteQuestion(id: number): Promise<boolean> {
+export async function deleteQuestion(
+  id: number,
+  userId?: number,
+): Promise<boolean> {
   await ensureSchema();
   const pool = getPool();
-  const result = await pool.query(`DELETE FROM questions WHERE id = $1`, [id]);
+  const result =
+    userId !== undefined
+      ? await pool.query(
+          `DELETE FROM questions WHERE id = $1 AND user_id = $2`,
+          [id, userId],
+        )
+      : await pool.query(`DELETE FROM questions WHERE id = $1`, [id]);
   return (result.rowCount ?? 0) > 0;
 }
 
-export async function deleteAllQuestions(): Promise<number> {
+export async function deleteAllQuestions(userId?: number): Promise<number> {
   await ensureSchema();
   const pool = getPool();
-  const result = await pool.query(`DELETE FROM questions`);
+  const result =
+    userId !== undefined
+      ? await pool.query(`DELETE FROM questions WHERE user_id = $1`, [userId])
+      : await pool.query(`DELETE FROM questions`);
   return result.rowCount ?? 0;
 }

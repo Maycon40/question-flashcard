@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireFeature } from "@/lib/auth-repo";
 import { parseQuestionsPayload, sortDailySimulado } from "@/lib/questions";
 import {
   createQuestions,
@@ -7,10 +8,13 @@ import {
 } from "@/lib/questions-repo";
 
 export async function GET(request: Request) {
+  const auth = await requireFeature(request, "read:questions");
+  if (auth.response) return auth.response;
+
   try {
     const { searchParams } = new URL(request.url);
     const mode = searchParams.get("mode");
-    const allQuestions = await listAllQuestions();
+    const allQuestions = await listAllQuestions(auth.user?.id);
     const pendingQuestions = sortDailySimulado(allQuestions);
 
     return NextResponse.json({
@@ -30,6 +34,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const auth = await requireFeature(request, "create:question");
+  if (auth.response) return auth.response;
+
   try {
     const body: unknown = await request.json();
     const parsed = parseQuestionsPayload(body);
@@ -38,7 +45,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
 
-    const { inserted, skippedCount } = await createQuestions(parsed.data);
+    const { inserted, skippedCount } = await createQuestions(
+      parsed.data,
+      auth.user?.id,
+    );
     return NextResponse.json(
       {
         insertedCount: inserted.length,
@@ -62,9 +72,12 @@ export async function POST(request: Request) {
   }
 }
 
-export async function DELETE() {
+export async function DELETE(request: Request) {
+  const auth = await requireFeature(request, "delete:question");
+  if (auth.response) return auth.response;
+
   try {
-    const deletedCount = await deleteAllQuestions();
+    const deletedCount = await deleteAllQuestions(auth.user?.id);
     return NextResponse.json({ deletedCount });
   } catch (error) {
     console.error("Erro ao remover todas as questões:", error);
