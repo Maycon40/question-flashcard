@@ -23,7 +23,7 @@ export async function PATCH(
       return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
 
-    const updated = await updateQuestion(numericId, parsed.data);
+    const updated = await updateQuestion(numericId, parsed.data, auth.user?.id);
     if (!updated) {
       return NextResponse.json(
         { error: "Questão não encontrada." },

@@ -31,7 +31,12 @@ export async function POST(
       );
     }
 
-    const result = await answerQuestion(numericId, userAnswer);
+    const result = await answerQuestion(
+      numericId,
+      userAnswer,
+      new Date(),
+      auth.user?.id,
+    );
     if (!result) {
       return NextResponse.json(
         { error: "Questão não encontrada." },

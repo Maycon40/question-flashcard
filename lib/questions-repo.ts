@@ -131,30 +131,48 @@ export async function createQuestions(
 export async function updateQuestion(
   id: number,
   input: QuestionInput,
+  userId?: number,
 ): Promise<QuestionRecord | null> {
   await ensureSchema();
   const pool = getPool();
-  const result = await pool.query<QuestionRow>(
-    `
-    UPDATE questions
-    SET
-      question = $2,
-      options = $3::jsonb,
-      answer = $4,
-      comment = $5,
-      topics = $6::jsonb
-    WHERE id = $1
-    RETURNING *
-    `,
-    [
-      id,
-      input.question,
-      JSON.stringify(input.options),
-      input.answer,
-      input.comment,
-      JSON.stringify(input.topics),
-    ],
-  );
+  const params = [
+    id,
+    input.question,
+    JSON.stringify(input.options),
+    input.answer,
+    input.comment,
+    JSON.stringify(input.topics),
+  ];
+  const result =
+    userId !== undefined
+      ? await pool.query<QuestionRow>(
+          `
+          UPDATE questions
+          SET
+            question = $2,
+            options = $3::jsonb,
+            answer = $4,
+            comment = $5,
+            topics = $6::jsonb
+          WHERE id = $1 AND user_id = $7
+          RETURNING *
+          `,
+          [...params, userId],
+        )
+      : await pool.query<QuestionRow>(
+          `
+          UPDATE questions
+          SET
+            question = $2,
+            options = $3::jsonb,
+            answer = $4,
+            comment = $5,
+            topics = $6::jsonb
+          WHERE id = $1
+          RETURNING *
+          `,
+          params,
+        );
 
   if (result.rows.length === 0) {
     return null;
@@ -166,14 +184,20 @@ export async function answerQuestion(
   id: number,
   userAnswer: string,
   now: Date = new Date(),
+  userId?: number,
 ) {
   await ensureSchema();
   const pool = getPool();
 
-  const existingResult = await pool.query<QuestionRow>(
-    `SELECT * FROM questions WHERE id = $1`,
-    [id],
-  );
+  const existingResult =
+    userId !== undefined
+      ? await pool.query<QuestionRow>(
+          `SELECT * FROM questions WHERE id = $1 AND user_id = $2`,
+          [id, userId],
+        )
+      : await pool.query<QuestionRow>(`SELECT * FROM questions WHERE id = $1`, [
+          id,
+        ]);
 
   if (existingResult.rows.length === 0) {
     return null;
