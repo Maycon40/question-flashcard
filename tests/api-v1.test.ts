@@ -340,4 +340,80 @@ describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
     });
     expect([200, 201]).toContain(adminMigrationsPost.status);
   });
+
+  it("isola questões e estatísticas por usuário (sem compartilhamento entre usuários)", async () => {
+    const createRes = await fetch(`${baseUrl}/api/v1/questions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders },
+      body: JSON.stringify(samplePayload),
+    });
+    expect(createRes.status).toBe(201);
+    const { questions } = (await createRes.json()) as {
+      questions: Array<{ id: number }>;
+    };
+    const userAQuestionId = questions[0].id;
+
+    const answerRes = await fetch(
+      `${baseUrl}/api/v1/questions/${userAQuestionId}/answer`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders },
+        body: JSON.stringify({ userAnswer: "São Paulo" }),
+      },
+    );
+    expect(answerRes.status).toBe(200);
+
+    const userBName = `user_b_${Date.now()}`;
+    const userBPass = "senha_user_b_123";
+    const regB = await fetch(`${baseUrl}/api/v1/users`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: userBName, password: userBPass }),
+    });
+    expect(regB.status).toBe(201);
+
+    const loginB = await fetch(`${baseUrl}/api/v1/sessions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: userBName, password: userBPass }),
+    });
+    expect(loginB.status).toBe(201);
+    const { token: tokenB } = (await loginB.json()) as { token: string };
+    const headersB = { Authorization: `Bearer ${tokenB}` };
+
+    const listB = await fetch(`${baseUrl}/api/v1/questions`, {
+      headers: headersB,
+    });
+    expect(listB.status).toBe(200);
+    const listBBody = (await listB.json()) as { questions: unknown[] };
+    expect(listBBody.questions).toHaveLength(0);
+
+    const statsB = await fetch(`${baseUrl}/api/v1/stats`, {
+      headers: headersB,
+    });
+    expect(statsB.status).toBe(200);
+    const statsBBody = (await statsB.json()) as {
+      summary: { totalQuestions: number; totalAttempts: number };
+      recentErrors: unknown[];
+    };
+    expect(statsBBody.summary.totalQuestions).toBe(0);
+    expect(statsBBody.summary.totalAttempts).toBe(0);
+    expect(statsBBody.recentErrors).toHaveLength(0);
+
+    const patchB = await fetch(
+      `${baseUrl}/api/v1/questions/${userAQuestionId}`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", ...headersB },
+        body: JSON.stringify(samplePayload),
+      },
+    );
+    expect(patchB.status).toBe(404);
+
+    const delB = await fetch(`${baseUrl}/api/v1/questions/${userAQuestionId}`, {
+      method: "DELETE",
+      headers: headersB,
+    });
+    expect(delB.status).toBe(404);
+  });
 });

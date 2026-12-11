@@ -5,6 +5,7 @@
 - Atualize o `README.md` ao adicionar dependências, variáveis de ambiente, rotas ou scripts.
 - Toda rota do site deve ter um teste E2E que acesse o servidor e o banco de dados reais (sem mocks).
 - No momento do commit, siga as regras do `commitlint` (Conventional Commits) e quebre os commits por funcionalidade.
+- Informações individuais de um usuário (como questões, respostas e estatísticas) nunca devem ser compartilhadas entre usuários; toda consulta e mutação deve ser filtrada por `user_id`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
