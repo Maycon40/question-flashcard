@@ -13,9 +13,12 @@ export function Navbar({ username: propUsername, onLogout }: NavbarProps) {
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const [fetchedUsername, setFetchedUsername] = useState<string | null>(null);
+  const [authChecked, setAuthChecked] = useState(propUsername !== undefined);
 
   useEffect(() => {
-    if (propUsername !== undefined) return;
+    if (propUsername !== undefined) {
+      return;
+    }
     let active = true;
     fetch("/api/v1/user")
       .then((res) => (res.ok ? res.json() : null))
@@ -24,7 +27,12 @@ export function Navbar({ username: propUsername, onLogout }: NavbarProps) {
           setFetchedUsername(data.user.username);
         }
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (active) {
+          setAuthChecked(true);
+        }
+      });
     return () => {
       active = false;
     };
@@ -72,7 +80,9 @@ export function Navbar({ username: propUsername, onLogout }: NavbarProps) {
           >
             Início
           </Link>
-          {username ? (
+          {!authChecked ? (
+            <div className="h-9 w-36 animate-pulse rounded-lg bg-zinc-200 dark:bg-zinc-800" />
+          ) : username ? (
             <>
               <Link
                 href="/dashboard"
@@ -123,7 +133,9 @@ export function Navbar({ username: propUsername, onLogout }: NavbarProps) {
             >
               Início
             </Link>
-            {username ? (
+            {!authChecked ? (
+              <div className="h-9 w-36 animate-pulse rounded-lg bg-zinc-200 dark:bg-zinc-800" />
+            ) : username ? (
               <>
                 <Link
                   href="/dashboard"
