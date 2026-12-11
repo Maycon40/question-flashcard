@@ -18,6 +18,7 @@ export function StatsDashboard() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [errorFilter, setErrorFilter] = useState("");
   const [selectedTopic, setSelectedTopic] = useState<string>("all");
+  const [errorsExpanded, setErrorsExpanded] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -248,104 +249,116 @@ export function StatsDashboard() {
               fracos.
             </p>
           </div>
+          <button
+            type="button"
+            aria-expanded={errorsExpanded}
+            onClick={() => setErrorsExpanded((prev) => !prev)}
+            className="cursor-pointer rounded-xl border border-zinc-300 bg-zinc-50 px-3.5 py-1.5 text-xs font-medium text-zinc-800 transition hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+          >
+            {errorsExpanded ? "Minimizar" : "Maximizar"}
+          </button>
         </div>
 
-        {data.recentErrors.length > 0 ? (
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <input
-              type="search"
-              value={errorFilter}
-              onChange={(e) => setErrorFilter(e.target.value)}
-              placeholder="Buscar nos erros por enunciado, resposta ou comentário..."
-              aria-label="Buscar nos erros"
-              className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-300"
-            />
-            {availableTopics.length > 0 ? (
-              <select
-                value={selectedTopic}
-                onChange={(e) => setSelectedTopic(e.target.value)}
-                aria-label="Filtrar erros por tópico"
-                className="rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:border-zinc-950 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-300"
-              >
-                <option value="all">Todos os tópicos</option>
-                {availableTopics.map((topic) => (
-                  <option key={topic} value={topic}>
-                    {topic}
-                  </option>
-                ))}
-              </select>
-            ) : null}
-          </div>
-        ) : null}
-
-        {filteredErrors.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
-            {data.recentErrors.length === 0
-              ? "Nenhum erro registrado ainda. Continue praticando no Simulado Diário!"
-              : "Nenhum erro encontrado para o filtro aplicado."}
-          </div>
-        ) : (
-          <div className="flex flex-col gap-4">
-            {filteredErrors.map((err) => (
-              <article
-                key={err.attemptId}
-                className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-950/60"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="flex flex-wrap gap-1.5">
-                    {err.topics.map((topic) => (
-                      <span
-                        key={topic}
-                        className="rounded-md bg-zinc-200 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
-                      >
+        {errorsExpanded ? (
+          <>
+            {data.recentErrors.length > 0 ? (
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <input
+                  type="search"
+                  value={errorFilter}
+                  onChange={(e) => setErrorFilter(e.target.value)}
+                  placeholder="Buscar nos erros por enunciado, resposta ou comentário..."
+                  aria-label="Buscar nos erros"
+                  className="w-full rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-950 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-300"
+                />
+                {availableTopics.length > 0 ? (
+                  <select
+                    value={selectedTopic}
+                    onChange={(e) => setSelectedTopic(e.target.value)}
+                    aria-label="Filtrar erros por tópico"
+                    className="rounded-xl border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:border-zinc-950 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100 dark:focus:border-zinc-300"
+                  >
+                    <option value="all">Todos os tópicos</option>
+                    {availableTopics.map((topic) => (
+                      <option key={topic} value={topic}>
                         {topic}
-                      </span>
+                      </option>
                     ))}
-                  </div>
-                  <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
-                    <span className="rounded-full bg-red-100 px-2 py-0.5 font-medium text-red-700 dark:bg-red-950/60 dark:text-red-300">
-                      Errou {err.timesWrong}x
-                    </span>
-                    <time dateTime={err.answeredAt}>
-                      {formatDateTimePtBr(err.answeredAt)}
-                    </time>
-                  </div>
-                </div>
-
-                <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
-                  {err.question}
-                </p>
-
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <div className="rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-900/50 dark:bg-red-950/30">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-red-700 dark:text-red-400">
-                      Sua resposta
-                    </p>
-                    <p className="mt-1 text-sm text-red-900 dark:text-red-200">
-                      {err.userAnswer}
-                    </p>
-                  </div>
-
-                  <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/30">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
-                      Resposta correta
-                    </p>
-                    <p className="mt-1 text-sm text-emerald-900 dark:text-emerald-200">
-                      {err.correctAnswer}
-                    </p>
-                  </div>
-                </div>
-
-                {err.comment ? (
-                  <div className="rounded-lg border border-zinc-200 bg-white p-3 text-xs text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
-                    <span className="font-semibold">Comentário: </span>
-                    {err.comment}
-                  </div>
+                  </select>
                 ) : null}
-              </article>
-            ))}
-          </div>
-        )}
+              </div>
+            ) : null}
+
+            {filteredErrors.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
+                {data.recentErrors.length === 0
+                  ? "Nenhum erro registrado ainda. Continue praticando no Simulado Diário!"
+                  : "Nenhum erro encontrado para o filtro aplicado."}
+              </div>
+            ) : (
+              <div className="flex flex-col gap-4">
+                {filteredErrors.map((err) => (
+                  <article
+                    key={err.attemptId}
+                    className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-zinc-50/70 p-4 dark:border-zinc-800 dark:bg-zinc-950/60"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="flex flex-wrap gap-1.5">
+                        {err.topics.map((topic) => (
+                          <span
+                            key={topic}
+                            className="rounded-md bg-zinc-200 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
+                          >
+                            {topic}
+                          </span>
+                        ))}
+                      </div>
+                      <div className="flex items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+                        <span className="rounded-full bg-red-100 px-2 py-0.5 font-medium text-red-700 dark:bg-red-950/60 dark:text-red-300">
+                          Errou {err.timesWrong}x
+                        </span>
+                        <time dateTime={err.answeredAt}>
+                          {formatDateTimePtBr(err.answeredAt)}
+                        </time>
+                      </div>
+                    </div>
+
+                    <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                      {err.question}
+                    </p>
+
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <div className="rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-900/50 dark:bg-red-950/30">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-red-700 dark:text-red-400">
+                          Sua resposta
+                        </p>
+                        <p className="mt-1 text-sm text-red-900 dark:text-red-200">
+                          {err.userAnswer}
+                        </p>
+                      </div>
+
+                      <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900/50 dark:bg-emerald-950/30">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
+                          Resposta correta
+                        </p>
+                        <p className="mt-1 text-sm text-emerald-900 dark:text-emerald-200">
+                          {err.correctAnswer}
+                        </p>
+                      </div>
+                    </div>
+
+                    {err.comment ? (
+                      <div className="rounded-lg border border-zinc-200 bg-white p-3 text-xs text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+                        <span className="font-semibold">Comentário: </span>
+                        {err.comment}
+                      </div>
+                    ) : null}
+                  </article>
+                ))}
+              </div>
+            )}
+          </>
+        ) : null}
       </section>
 
       {/* Desempenho por dia */}
