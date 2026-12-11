@@ -61,6 +61,13 @@ export class UsernameAlreadyExistsError extends Error {
   }
 }
 
+export class InvalidCurrentPasswordError extends Error {
+  constructor() {
+    super("A senha atual está incorreta.");
+    this.name = "InvalidCurrentPasswordError";
+  }
+}
+
 export interface PublicUser {
   id: number;
   username: string;
@@ -141,6 +148,35 @@ export async function verifyUserCredentials(
     username: row.username,
     features: row.features,
   };
+}
+
+export async function updateUserPassword(
+  userId: number,
+  currentPassword: string,
+  newPassword: string,
+): Promise<void> {
+  await ensureAuthSchema();
+  const pool = getPool();
+  const result = await pool.query<{ password_hash: string }>(
+    `SELECT password_hash FROM users WHERE id = $1 LIMIT 1`,
+    [userId],
+  );
+
+  const row = result.rows[0];
+  if (!row) {
+    throw new Error("Usuário não encontrado.");
+  }
+
+  const isValid = await bcrypt.compare(currentPassword, row.password_hash);
+  if (!isValid) {
+    throw new InvalidCurrentPasswordError();
+  }
+
+  const newHash = await bcrypt.hash(newPassword, 10);
+  await pool.query(
+    `UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2`,
+    [newHash, userId],
+  );
 }
 
 export async function listAllUsers(): Promise<PublicUser[]> {
