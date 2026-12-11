@@ -1,22 +1,54 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 
 interface NavbarProps {
   username?: string | null;
   onLogout?: () => void;
 }
 
-export function Navbar({ username, onLogout }: NavbarProps) {
+export function Navbar({ username: propUsername, onLogout }: NavbarProps) {
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [fetchedUsername, setFetchedUsername] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (propUsername !== undefined) return;
+    let active = true;
+    fetch("/api/v1/user")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { user?: { username?: string } } | null) => {
+        if (active && data?.user?.username) {
+          setFetchedUsername(data.user.username);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [propUsername]);
+
+  const username = propUsername !== undefined ? propUsername : fetchedUsername;
+
+  async function handleLogout() {
+    if (onLogout) {
+      onLogout();
+      return;
+    }
+    await fetch("/api/v1/sessions", { method: "DELETE" });
+    setFetchedUsername(null);
+    router.push("/login");
+    router.refresh();
+  }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-950/90">
+    <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/90 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/90">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
         <Link
           href="/"
-          className="text-lg font-bold tracking-tight text-slate-900 dark:text-slate-100"
+          className="text-lg font-bold tracking-tight text-zinc-900 dark:text-zinc-100"
         >
           Question Flashcard
         </Link>
@@ -26,7 +58,7 @@ export function Navbar({ username, onLogout }: NavbarProps) {
           onClick={() => setMenuOpen((prev) => !prev)}
           aria-label="Abrir menu"
           aria-expanded={menuOpen}
-          className="inline-flex items-center justify-center rounded-lg border border-slate-200 p-2 text-slate-700 hover:bg-slate-100 sm:hidden dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+          className="inline-flex items-center justify-center rounded-lg border border-zinc-200 p-2 text-zinc-700 hover:bg-zinc-100 sm:hidden dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
         >
           <span className="text-sm font-medium">
             {menuOpen ? "Fechar" : "Menu"}
@@ -36,7 +68,7 @@ export function Navbar({ username, onLogout }: NavbarProps) {
         <nav className="hidden items-center gap-3 sm:flex">
           <Link
             href="/"
-            className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+            className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
           >
             Início
           </Link>
@@ -44,37 +76,35 @@ export function Navbar({ username, onLogout }: NavbarProps) {
             <>
               <Link
                 href="/dashboard"
-                className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
               >
                 Dashboard
               </Link>
-              <span className="px-2 text-sm text-slate-500 dark:text-slate-400">
+              <span className="px-2 text-sm text-zinc-500 dark:text-zinc-400">
                 Olá,{" "}
-                <strong className="text-slate-800 dark:text-slate-100">
+                <strong className="text-zinc-900 dark:text-zinc-100">
                   {username}
                 </strong>
               </span>
-              {onLogout ? (
-                <button
-                  type="button"
-                  onClick={onLogout}
-                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                >
-                  Sair
-                </button>
-              ) : null}
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="rounded-lg border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              >
+                Sair
+              </button>
             </>
           ) : (
             <>
               <Link
                 href="/login"
-                className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
               >
                 Entrar
               </Link>
               <Link
                 href="/cadastro"
-                className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 dark:bg-slate-100 dark:text-slate-900 dark:hover:bg-slate-200"
+                className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
               >
                 Criar conta
               </Link>
@@ -84,12 +114,12 @@ export function Navbar({ username, onLogout }: NavbarProps) {
       </div>
 
       {menuOpen ? (
-        <nav className="border-t border-slate-200 bg-white px-4 py-3 sm:hidden">
+        <nav className="border-t border-zinc-200 bg-white px-4 py-3 sm:hidden dark:border-zinc-800 dark:bg-zinc-950">
           <div className="flex flex-col gap-2">
             <Link
               href="/"
               onClick={() => setMenuOpen(false)}
-              className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+              className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
             >
               Início
             </Link>
@@ -98,36 +128,34 @@ export function Navbar({ username, onLogout }: NavbarProps) {
                 <Link
                   href="/dashboard"
                   onClick={() => setMenuOpen(false)}
-                  className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
                 >
                   Dashboard
                 </Link>
-                {onLogout ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      onLogout();
-                    }}
-                    className="rounded-lg border border-slate-300 px-3 py-2 text-left text-sm font-medium text-slate-700 hover:bg-slate-100"
-                  >
-                    Sair ({username})
-                  </button>
-                ) : null}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    handleLogout();
+                  }}
+                  className="rounded-lg border border-zinc-300 px-3 py-2 text-left text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                >
+                  Sair ({username})
+                </button>
               </>
             ) : (
               <>
                 <Link
                   href="/login"
                   onClick={() => setMenuOpen(false)}
-                  className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100"
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 dark:text-zinc-200 dark:hover:bg-zinc-800"
                 >
                   Entrar
                 </Link>
                 <Link
                   href="/cadastro"
                   onClick={() => setMenuOpen(false)}
-                  className="rounded-lg bg-slate-900 px-3 py-2 text-center text-sm font-medium text-white hover:bg-slate-800"
+                  className="rounded-lg bg-zinc-900 px-3 py-2 text-center text-sm font-medium text-white hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
                 >
                   Criar conta
                 </Link>
