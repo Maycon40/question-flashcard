@@ -205,8 +205,8 @@ describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
     const statsRes = await fetch(`${baseUrl}/api/v1/stats`);
     expect(statsRes.status).toBe(200);
     const statsBody = await statsRes.json();
-    expect(statsBody.totalQuestions).toBe(1);
-    expect(statsBody.totalAttempts).toBeGreaterThanOrEqual(1);
+    expect(statsBody.overview.totalQuestions).toBe(1);
+    expect(statsBody.overview.totalAttempts).toBeGreaterThanOrEqual(1);
 
     const exportRes = await fetch(`${baseUrl}/api/v1/questions/export`);
     expect(exportRes.status).toBe(200);
