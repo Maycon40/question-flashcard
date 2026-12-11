@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import { requireFeature } from "@/lib/auth-repo";
 import { getPool } from "@/lib/db";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const auth = await requireFeature(request, "read:status");
+  if (auth.response) return auth.response;
   try {
     const pool = getPool();
 
