@@ -33,11 +33,38 @@ const EXAMPLE_JSON = `[
   }
 ]`;
 
+function LoadingSpinner({ className = "h-4 w-4" }: { className?: string }) {
+  return (
+    <svg
+      className={`animate-spin ${className}`}
+      xmlns="http://www.w3.org/2000/svg"
+      fill="none"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <circle
+        className="opacity-25"
+        cx="12"
+        cy="12"
+        r="10"
+        stroke="currentColor"
+        strokeWidth="4"
+      />
+      <path
+        className="opacity-75"
+        fill="currentColor"
+        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+      />
+    </svg>
+  );
+}
+
 export default function FlashcardApp() {
   const [activeTab, setActiveTab] = useState<TabId>("simulado");
   const [allQuestions, setAllQuestions] = useState<QuestionRecord[]>([]);
   const [simuladoQueue, setSimuladoQueue] = useState<QuestionRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingNextQuestion, setLoadingNextQuestion] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -205,9 +232,14 @@ export default function FlashcardApp() {
   };
 
   const handleNextQuestion = async () => {
-    setFeedback(null);
-    setSelectedAnswer("");
-    await loadData();
+    setLoadingNextQuestion(true);
+    try {
+      await loadData();
+      setFeedback(null);
+      setSelectedAnswer("");
+    } finally {
+      setLoadingNextQuestion(false);
+    }
   };
 
   const handleManualSubmit = async (e: FormEvent) => {
@@ -570,7 +602,13 @@ export default function FlashcardApp() {
           className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 dark:border-zinc-800 dark:bg-zinc-900"
         >
           {loading ? (
-            <p className="text-sm text-zinc-500">Carregando simulado...</p>
+            <div
+              role="status"
+              aria-label="Carregando simulado"
+              className="flex items-center justify-center py-8 text-zinc-500"
+            >
+              <LoadingSpinner className="h-6 w-6" />
+            </div>
           ) : !currentQuestion ? (
             <div className="flex flex-col items-center gap-4 py-8 text-center">
               <h2 className="text-2xl font-semibold text-zinc-950 dark:text-zinc-50">
@@ -716,10 +754,12 @@ export default function FlashcardApp() {
                   <div className="pt-2">
                     <button
                       type="button"
+                      disabled={loadingNextQuestion}
                       onClick={() => void handleNextQuestion()}
-                      className="cursor-pointer rounded-xl bg-zinc-950 px-5 py-2 text-sm font-medium text-white transition hover:bg-zinc-800 dark:bg-zinc-100 dark:text-zinc-950"
+                      className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-zinc-950 px-5 py-2 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-950"
                     >
-                      Próxima questão
+                      <span>Próxima questão</span>
+                      {loadingNextQuestion ? <LoadingSpinner /> : null}
                     </button>
                   </div>
                 </div>
@@ -814,9 +854,10 @@ export default function FlashcardApp() {
               <button
                 type="submit"
                 disabled={savingManual}
-                className="mt-1 w-full cursor-pointer rounded-xl bg-zinc-950 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50 sm:w-auto dark:bg-zinc-100 dark:text-zinc-950"
+                className="mt-1 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-zinc-950 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50 sm:w-auto dark:bg-zinc-100 dark:text-zinc-950"
               >
-                {savingManual ? "Salvando..." : "Salvar questão"}
+                <span>Salvar questão</span>
+                {savingManual ? <LoadingSpinner /> : null}
               </button>
             </form>
           </section>
@@ -832,8 +873,9 @@ export default function FlashcardApp() {
             </p>
 
             <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-4 text-center transition hover:border-zinc-500 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-zinc-950 sm:p-6 dark:border-zinc-700 dark:bg-zinc-800/50">
-              <span className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
-                {importingJson ? "Importando..." : "Selecionar arquivo .json"}
+              <span className="inline-flex items-center gap-2 text-sm font-medium text-zinc-800 dark:text-zinc-200">
+                <span>Selecionar arquivo .json</span>
+                {importingJson ? <LoadingSpinner /> : null}
               </span>
               <input
                 type="file"
@@ -875,9 +917,10 @@ export default function FlashcardApp() {
                 type="button"
                 disabled={importingJson || !pastedJsonText.trim()}
                 onClick={() => void handlePastedJsonImport()}
-                className="w-full cursor-pointer rounded-xl bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50 sm:w-auto dark:bg-zinc-100 dark:text-zinc-950"
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-zinc-950 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50 sm:w-auto dark:bg-zinc-100 dark:text-zinc-950"
               >
-                {importingJson ? "Importando..." : "Importar JSON colado"}
+                <span>Importar JSON colado</span>
+                {importingJson ? <LoadingSpinner /> : null}
               </button>
             </div>
 
@@ -1126,9 +1169,10 @@ export default function FlashcardApp() {
                 <button
                   type="submit"
                   disabled={savingEdit}
-                  className="cursor-pointer rounded-xl bg-zinc-950 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950"
+                  className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-zinc-950 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950"
                 >
-                  {savingEdit ? "Salvando..." : "Salvar alterações"}
+                  <span>Salvar alterações</span>
+                  {savingEdit ? <LoadingSpinner /> : null}
                 </button>
               </div>
             </form>
