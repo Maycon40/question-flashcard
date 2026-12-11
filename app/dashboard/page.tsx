@@ -55,9 +55,9 @@ export default function DashboardPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 text-slate-900">
+      <div className="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
         <Navbar />
-        <main className="mx-auto max-w-6xl px-4 py-12 text-sm text-slate-600 sm:px-6">
+        <main className="mx-auto max-w-6xl px-4 py-12 text-sm text-zinc-600 sm:px-6 dark:text-zinc-400">
           Carregando seu dashboard...
         </main>
       </div>
@@ -69,37 +69,50 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
       <Navbar username={user.username} onLogout={handleLogout} />
 
-      <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
-          <button
-            type="button"
-            onClick={() => setActiveTab("questions")}
-            className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
-              activeTab === "questions"
-                ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-                : "bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-            }`}
-          >
-            Questões e Cadastro
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("stats")}
-            className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
-              activeTab === "stats"
-                ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900"
-                : "bg-white text-slate-700 hover:bg-slate-100 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-            }`}
-          >
-            Estatísticas
-          </button>
+      <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+          <div>
+            <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+              Painel de Estudos
+            </h1>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400">
+              Gerencie suas questões, faça simulados e acompanhe seu desempenho.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab("questions")}
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
+                activeTab === "questions"
+                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
+                  : "border border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+              }`}
+            >
+              Questões e Cadastro
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab("stats")}
+              className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
+                activeTab === "stats"
+                  ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
+                  : "border border-zinc-200 bg-zinc-50 text-zinc-700 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200 dark:hover:bg-zinc-700"
+              }`}
+            >
+              Estatísticas
+            </button>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-zinc-200 bg-white p-2 shadow-sm sm:p-4 dark:border-zinc-800 dark:bg-zinc-900">
+          {activeTab === "questions" ? <FlashcardApp /> : <StatsDashboard />}
         </div>
       </div>
-
-      {activeTab === "questions" ? <FlashcardApp /> : <StatsDashboard />}
     </div>
   );
 }
