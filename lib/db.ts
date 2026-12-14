@@ -39,17 +39,70 @@ export async function ensureSchema(): Promise<void> {
         );
       `);
       await pool.query(`
+        ALTER TABLE questions
+        ADD COLUMN IF NOT EXISTS times_seen INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS streak INTEGER NOT NULL DEFAULT 0,
+        ADD COLUMN IF NOT EXISTS last_result TEXT NULL,
+        ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ NULL,
+        ADD COLUMN IF NOT EXISTS next_review_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+      `);
+      await pool.query(`
         CREATE INDEX IF NOT EXISTS idx_questions_review_priority
         ON questions (next_review_at, last_result, last_seen_at);
       `);
       await pool.query(`
         CREATE TABLE IF NOT EXISTS question_attempts (
           id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-          question_id UUID NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+          question_id UUID REFERENCES questions(id) ON DELETE SET NULL,
+          user_id UUID REFERENCES users(id) ON DELETE CASCADE,
           user_answer TEXT NOT NULL,
           is_correct BOOLEAN NOT NULL,
           answered_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+      `);
+      await pool.query(`
+        ALTER TABLE question_attempts
+        ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id) ON DELETE CASCADE;
+      `);
+      await pool.query(`
+        ALTER TABLE question_attempts
+        ALTER COLUMN question_id DROP NOT NULL;
+      `);
+      await pool.query(`
+        DO $$
+        DECLARE
+          fk_name text;
+        BEGIN
+          SELECT tc.constraint_name INTO fk_name
+          FROM information_schema.table_constraints tc
+          JOIN information_schema.key_column_usage kcu
+            ON tc.constraint_name = kcu.constraint_name
+            AND tc.table_schema = kcu.table_schema
+          JOIN information_schema.referential_constraints rc
+            ON tc.constraint_name = rc.constraint_name
+            AND tc.table_schema = rc.constraint_schema
+          WHERE tc.table_name = 'question_attempts'
+            AND tc.constraint_type = 'FOREIGN KEY'
+            AND kcu.column_name = 'question_id'
+            AND rc.delete_rule <> 'SET NULL';
+
+          IF fk_name IS NOT NULL THEN
+            EXECUTE format('ALTER TABLE question_attempts DROP CONSTRAINT %I', fk_name);
+            ALTER TABLE question_attempts
+              ADD CONSTRAINT question_attempts_question_id_fkey
+              FOREIGN KEY (question_id) REFERENCES questions(id) ON DELETE SET NULL;
+          END IF;
+        END $$;
+      `);
+      await pool.query(`
+        UPDATE question_attempts qa
+        SET user_id = q.user_id
+        FROM questions q
+        WHERE qa.question_id = q.id AND qa.user_id IS NULL;
+      `);
+      await pool.query(`
+        CREATE INDEX IF NOT EXISTS idx_question_attempts_user_id
+        ON question_attempts (user_id, answered_at DESC);
       `);
       await pool.query(`
         CREATE INDEX IF NOT EXISTS idx_question_attempts_answered_at

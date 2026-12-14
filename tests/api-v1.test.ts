@@ -416,4 +416,80 @@ describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
     });
     expect(delB.status).toBe(404);
   });
+
+  it("preserva as estatísticas de tentativas ao excluir uma questão", async () => {
+    const createRes = await fetch(`${baseUrl}/api/v1/questions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders },
+      body: JSON.stringify(samplePayload),
+    });
+    expect(createRes.status).toBe(201);
+    const { questions } = (await createRes.json()) as {
+      questions: Array<{ id: string }>;
+    };
+    const questionId = questions[0].id;
+
+    const wrongRes = await fetch(
+      `${baseUrl}/api/v1/questions/${questionId}/answer`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders },
+        body: JSON.stringify({ userAnswer: "São Paulo" }),
+      },
+    );
+    expect(wrongRes.status).toBe(200);
+
+    const correctRes = await fetch(
+      `${baseUrl}/api/v1/questions/${questionId}/answer`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders },
+        body: JSON.stringify({ userAnswer: "Brasília" }),
+      },
+    );
+    expect(correctRes.status).toBe(200);
+
+    const statsBeforeRes = await fetch(`${baseUrl}/api/v1/stats`, {
+      headers: authHeaders,
+    });
+    expect(statsBeforeRes.status).toBe(200);
+    const statsBefore = (await statsBeforeRes.json()) as {
+      summary: {
+        totalAttempts: number;
+        totalCorrect: number;
+        totalWrong: number;
+        accuracyRate: number;
+      };
+      dailyPerformance: Array<{
+        date: string;
+        total: number;
+        correct: number;
+        wrong: number;
+      }>;
+    };
+
+    const deleteRes = await fetch(`${baseUrl}/api/v1/questions/${questionId}`, {
+      method: "DELETE",
+      headers: authHeaders,
+    });
+    expect(deleteRes.status).toBe(200);
+
+    const statsAfterRes = await fetch(`${baseUrl}/api/v1/stats`, {
+      headers: authHeaders,
+    });
+    expect(statsAfterRes.status).toBe(200);
+    const statsAfter = (await statsAfterRes.json()) as typeof statsBefore;
+
+    expect(statsAfter.summary.totalAttempts).toBe(
+      statsBefore.summary.totalAttempts,
+    );
+    expect(statsAfter.summary.totalCorrect).toBe(
+      statsBefore.summary.totalCorrect,
+    );
+    expect(statsAfter.summary.totalWrong).toBe(statsBefore.summary.totalWrong);
+    expect(statsAfter.summary.accuracyRate).toBe(
+      statsBefore.summary.accuracyRate,
+    );
+    expect(statsAfter.dailyPerformance).toEqual(statsBefore.dailyPerformance);
+  });
 });
