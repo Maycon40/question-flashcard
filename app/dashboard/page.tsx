@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import FlashcardApp from "@/app/components/flashcard-app";
 import { Navbar } from "@/app/components/navbar";
+import { LoadingSpinner } from "@/app/components/loading-spinner";
 import { StatsDashboard } from "@/app/components/stats-dashboard";
 
 interface CurrentUser {
@@ -61,8 +62,10 @@ export default function DashboardPage() {
     return (
       <div className="min-h-screen bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100">
         <Navbar />
-        <main className="mx-auto max-w-6xl px-4 py-12 text-sm text-zinc-600 sm:px-6 dark:text-zinc-400">
-          Carregando seu dashboard...
+        <main className="mx-auto flex max-w-6xl items-center justify-center px-4 py-12 text-zinc-500 sm:px-6">
+          <div role="status" aria-label="Carregando dashboard">
+            <LoadingSpinner className="h-6 w-6" />
+          </div>
         </main>
       </div>
     );

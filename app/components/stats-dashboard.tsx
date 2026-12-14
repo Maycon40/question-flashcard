@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { LoadingSpinner } from "@/app/components/loading-spinner";
 import { useEffect, useMemo, useState } from "react";
 import { formatDayLabel, type StatisticsData } from "@/lib/stats";
 
@@ -86,8 +86,12 @@ export function StatsDashboard() {
   if (loading) {
     return (
       <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
-        <div className="rounded-2xl border border-zinc-200 bg-white p-8 text-center text-sm text-zinc-600 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400">
-          Carregando estatísticas...
+        <div
+          role="status"
+          aria-label="Carregando estatísticas"
+          className="flex items-center justify-center rounded-2xl border border-zinc-200 bg-white p-8 text-zinc-500 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+        >
+          <LoadingSpinner className="h-6 w-6" />
         </div>
       </div>
     );
