@@ -200,26 +200,33 @@ export function isQuestionDue(
   );
 }
 
+function shuffleArray<T>(
+  items: T[],
+  randomFn: () => number = Math.random,
+): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(randomFn() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
 export function sortDailySimulado(
   questions: QuestionRecord[],
   now: Date = new Date(),
+  randomFn: () => number = Math.random,
 ): QuestionRecord[] {
-  return questions
-    .filter((q) => isQuestionDue(q, now))
-    .sort((a, b) => {
-      const aWrong = a.lastResult === "wrong" ? 0 : 1;
-      const bWrong = b.lastResult === "wrong" ? 0 : 1;
-      if (aWrong !== bWrong) return aWrong - bWrong;
+  const due = questions.filter((q) => isQuestionDue(q, now));
+  const wrongFirst = due.filter(
+    (q) => q.lastResult === "wrong" || q.timesWrong > 0,
+  );
+  const others = due.filter(
+    (q) => q.lastResult !== "wrong" && q.timesWrong === 0,
+  );
 
-      const aNever = a.lastSeenAt === null ? 0 : 1;
-      const bNever = b.lastSeenAt === null ? 0 : 1;
-      if (aNever !== bNever) return aNever - bNever;
-
-      const aTime = a.lastSeenAt ? new Date(a.lastSeenAt).getTime() : 0;
-      const bTime = b.lastSeenAt ? new Date(b.lastSeenAt).getTime() : 0;
-      if (aTime !== bTime) return aTime - bTime;
-
-      if (b.timesWrong !== a.timesWrong) return b.timesWrong - a.timesWrong;
-      return a.id.localeCompare(b.id);
-    });
+  return [
+    ...shuffleArray(wrongFirst, randomFn),
+    ...shuffleArray(others, randomFn),
+  ];
 }
