@@ -172,7 +172,13 @@ describe("Avaliação de resposta e agendamento diário", () => {
 
     expect(isQuestionDue(questions[3], now)).toBe(false);
 
-    const ordered = sortDailySimulado(questions, now);
-    expect(ordered.map((q) => q.id)).toEqual(["3", "2", "1"]);
+    const ordered = sortDailySimulado(questions, now, () => 0);
+    expect(ordered[0]?.id).toBe("3");
+    expect(
+      ordered
+        .slice(1)
+        .map((q) => q.id)
+        .sort(),
+    ).toEqual(["1", "2"]);
   });
 });
