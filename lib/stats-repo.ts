@@ -58,8 +58,7 @@ export async function getStatistics(userId: string): Promise<StatisticsData> {
           COUNT(*) FILTER (WHERE qa.is_correct)::text AS total_correct,
           COUNT(*) FILTER (WHERE NOT qa.is_correct)::text AS total_wrong
         FROM question_attempts qa
-        INNER JOIN questions q ON q.id = qa.question_id
-        WHERE q.user_id = $1
+        WHERE qa.user_id = $1
       `,
         [userId],
       ),
@@ -81,8 +80,7 @@ export async function getStatistics(userId: string): Promise<StatisticsData> {
           COUNT(*) FILTER (WHERE qa.is_correct)::text AS correct,
           COUNT(*) FILTER (WHERE NOT qa.is_correct)::text AS wrong
         FROM question_attempts qa
-        INNER JOIN questions q ON q.id = qa.question_id
-        WHERE q.user_id = $1
+        WHERE qa.user_id = $1
         GROUP BY day
         ORDER BY day DESC
         LIMIT 30
@@ -93,20 +91,20 @@ export async function getStatistics(userId: string): Promise<StatisticsData> {
         `
         SELECT *
         FROM (
-          SELECT DISTINCT ON (qa.question_id)
+          SELECT DISTINCT ON (COALESCE(qa.question_id, qa.id))
             qa.id AS attempt_id,
             qa.question_id,
-            q.question,
+            COALESCE(q.question, 'Questão excluída') AS question,
             qa.user_answer,
-            q.answer AS correct_answer,
-            q.comment,
-            q.topics,
+            COALESCE(q.answer, '') AS correct_answer,
+            COALESCE(q.comment, '') AS comment,
+            COALESCE(q.topics, '[]'::jsonb) AS topics,
             qa.answered_at,
-            q.times_wrong
+            COALESCE(q.times_wrong, 0) AS times_wrong
           FROM question_attempts qa
-          INNER JOIN questions q ON q.id = qa.question_id
-          WHERE qa.is_correct = false AND q.user_id = $1
-          ORDER BY qa.question_id, qa.answered_at DESC, qa.id DESC
+          LEFT JOIN questions q ON q.id = qa.question_id
+          WHERE qa.is_correct = false AND qa.user_id = $1
+          ORDER BY COALESCE(qa.question_id, qa.id), qa.answered_at DESC, qa.id DESC
         ) latest_errors
         ORDER BY answered_at DESC, attempt_id DESC
         LIMIT 50

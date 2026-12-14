@@ -10,6 +10,7 @@ import {
 
 interface QuestionRow {
   id: string;
+  user_id: string | null;
   question: string;
   options: string[];
   answer: string;
@@ -238,10 +239,16 @@ export async function answerQuestion(
 
   await pool.query(
     `
-    INSERT INTO question_attempts (question_id, user_answer, is_correct, answered_at)
-    VALUES ($1, $2, $3, $4)
+    INSERT INTO question_attempts (question_id, user_id, user_answer, is_correct, answered_at)
+    VALUES ($1, $2, $3, $4, $5)
     `,
-    [id, userAnswer.trim(), feedback.isCorrect, now.toISOString()],
+    [
+      id,
+      updatedResult.rows[0].user_id,
+      userAnswer.trim(),
+      feedback.isCorrect,
+      now.toISOString(),
+    ],
   );
 
   return {
