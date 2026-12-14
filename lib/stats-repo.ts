@@ -91,20 +91,24 @@ export async function getStatistics(userId: string): Promise<StatisticsData> {
       ),
       pool.query<ErrorAttemptRow>(
         `
-        SELECT
-          qa.id AS attempt_id,
-          qa.question_id,
-          q.question,
-          qa.user_answer,
-          q.answer AS correct_answer,
-          q.comment,
-          q.topics,
-          qa.answered_at,
-          q.times_wrong
-        FROM question_attempts qa
-        INNER JOIN questions q ON q.id = qa.question_id
-        WHERE qa.is_correct = false AND q.user_id = $1
-        ORDER BY qa.answered_at DESC, qa.id DESC
+        SELECT *
+        FROM (
+          SELECT DISTINCT ON (qa.question_id)
+            qa.id AS attempt_id,
+            qa.question_id,
+            q.question,
+            qa.user_answer,
+            q.answer AS correct_answer,
+            q.comment,
+            q.topics,
+            qa.answered_at,
+            q.times_wrong
+          FROM question_attempts qa
+          INNER JOIN questions q ON q.id = qa.question_id
+          WHERE qa.is_correct = false AND q.user_id = $1
+          ORDER BY qa.question_id, qa.answered_at DESC, qa.id DESC
+        ) latest_errors
+        ORDER BY answered_at DESC, attempt_id DESC
         LIMIT 50
       `,
         [userId],
