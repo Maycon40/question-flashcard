@@ -671,8 +671,9 @@ export default function FlashcardApp() {
                     <button
                       type="submit"
                       disabled={!selectedAnswer.trim() || submittingAnswer}
-                      className="cursor-pointer rounded-xl bg-zinc-950 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950"
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-zinc-950 px-6 py-2.5 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950"
                     >
+                      {submittingAnswer ? <LoadingSpinner /> : null}
                       {submittingAnswer ? "Verificando..." : "Responder"}
                     </button>
                   </div>

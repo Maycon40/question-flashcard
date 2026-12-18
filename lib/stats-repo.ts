@@ -91,20 +91,20 @@ export async function getStatistics(userId: string): Promise<StatisticsData> {
         `
         SELECT *
         FROM (
-          SELECT DISTINCT ON (COALESCE(qa.question_id, qa.id))
+          SELECT DISTINCT ON (qa.question_id)
             qa.id AS attempt_id,
             qa.question_id,
-            COALESCE(q.question, 'Questão excluída') AS question,
+            q.question,
             qa.user_answer,
-            COALESCE(q.answer, '') AS correct_answer,
-            COALESCE(q.comment, '') AS comment,
-            COALESCE(q.topics, '[]'::jsonb) AS topics,
+            q.answer AS correct_answer,
+            q.comment,
+            q.topics,
             qa.answered_at,
-            COALESCE(q.times_wrong, 0) AS times_wrong
+            q.times_wrong
           FROM question_attempts qa
-          LEFT JOIN questions q ON q.id = qa.question_id
-          WHERE qa.is_correct = false AND qa.user_id = $1
-          ORDER BY COALESCE(qa.question_id, qa.id), qa.answered_at DESC, qa.id DESC
+          INNER JOIN questions q ON q.id = qa.question_id
+          WHERE qa.is_correct = false AND q.user_id = $1
+          ORDER BY qa.question_id, qa.answered_at DESC, qa.id DESC
         ) latest_errors
         ORDER BY answered_at DESC, attempt_id DESC
         LIMIT 50
