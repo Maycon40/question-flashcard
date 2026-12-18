@@ -466,6 +466,10 @@ describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
         correct: number;
         wrong: number;
       }>;
+      recentErrors: Array<{
+        questionId: string;
+        question: string;
+      }>;
     };
 
     const deleteRes = await fetch(`${baseUrl}/api/v1/questions/${questionId}`, {
@@ -491,5 +495,6 @@ describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
       statsBefore.summary.accuracyRate,
     );
     expect(statsAfter.dailyPerformance).toEqual(statsBefore.dailyPerformance);
+    expect(statsAfter.recentErrors).toEqual([]);
   });
 });
