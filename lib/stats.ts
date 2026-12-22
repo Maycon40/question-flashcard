@@ -15,6 +15,14 @@ export interface DailyPerformance {
   accuracyRate: number;
 }
 
+export interface SubjectPerformance {
+  subject: string;
+  total: number;
+  correct: number;
+  wrong: number;
+  accuracyRate: number;
+}
+
 export interface ErrorAttemptDetail {
   attemptId: number;
   questionId: number;
@@ -23,6 +31,7 @@ export interface ErrorAttemptDetail {
   correctAnswer: string;
   comment: string;
   topics: string[];
+  subject: string;
   answeredAt: string;
   timesWrong: number;
 }
@@ -35,6 +44,7 @@ export interface UpcomingReviewDay {
 export interface StatisticsData {
   summary: StatsSummary;
   dailyPerformance: DailyPerformance[];
+  subjectPerformance: SubjectPerformance[];
   recentErrors: ErrorAttemptDetail[];
   upcomingReviews: UpcomingReviewDay[];
 }

@@ -3,6 +3,7 @@ import {
   calculateNextReview,
   evaluateAnswer,
   filterDuplicateQuestions,
+  generateSimuladoQuestions,
   isQuestionDue,
   parseQuestionsPayload,
   sortDailySimulado,
@@ -28,6 +29,8 @@ describe("Validação e importação de questões", () => {
         answer: "Brasília",
         comment: "Brasília foi inaugurada em 1960.",
         topics: ["Geografia", "Brasil"],
+        subject: "Geral",
+        questionType: "review",
       },
     });
   });
@@ -62,6 +65,8 @@ describe("Validação e importação de questões", () => {
         answer: "Brasília",
         comment: "",
         topics: [],
+        subject: "Geral",
+        questionType: "review" as const,
       },
       {
         question: "Nova pergunta?",
@@ -69,6 +74,8 @@ describe("Validação e importação de questões", () => {
         answer: "Sim",
         comment: "",
         topics: [],
+        subject: "Geral",
+        questionType: "review" as const,
       },
       {
         question: "nova pergunta?",
@@ -76,6 +83,8 @@ describe("Validação e importação de questões", () => {
         answer: "Sim",
         comment: "",
         topics: [],
+        subject: "Geral",
+        questionType: "review" as const,
       },
     ];
 
@@ -129,6 +138,8 @@ describe("Avaliação de resposta e agendamento diário", () => {
       answer: "A",
       comment: "",
       topics: [],
+      subject: "Geral",
+      questionType: "review",
       timesSeen: 1,
       timesCorrect: 0,
       streak: 0,
@@ -180,5 +191,131 @@ describe("Avaliação de resposta e agendamento diário", () => {
         .map((q) => q.id)
         .sort(),
     ).toEqual(["1", "2"]);
+  });
+
+  it("exclui questões de simulado da fila diária de revisão espaçada", () => {
+    const now = new Date("2026-12-10T12:00:00.000Z");
+    const base: QuestionRecord = {
+      id: "rev-1",
+      question: "Revisão",
+      options: [],
+      answer: "A",
+      comment: "",
+      topics: [],
+      subject: "Redes",
+      questionType: "review",
+      timesSeen: 0,
+      timesWrong: 0,
+      timesCorrect: 0,
+      streak: 0,
+      lastResult: null,
+      lastSeenAt: null,
+      nextReviewAt: "2026-12-10T12:00:00.000Z",
+      createdAt: "2026-12-01T00:00:00.000Z",
+    };
+
+    const simuladoQuestion: QuestionRecord = {
+      ...base,
+      id: "sim-1",
+      question: "Simulado",
+      questionType: "simulado",
+    };
+
+    const ordered = sortDailySimulado([base, simuladoQuestion], now, () => 0);
+    expect(ordered.map((q) => q.id)).toEqual(["rev-1"]);
+  });
+
+  it("valida subject e questionType e gera simulado automático com filtros", () => {
+    const validSimulado = validateQuestionInput({
+      question: "Pergunta?",
+      answer: "Resposta",
+      subject: " Direito Constitucional ",
+      questionType: "simulado",
+    });
+    expect(validSimulado.ok).toBe(true);
+    if (validSimulado.ok) {
+      expect(validSimulado.data.subject).toBe("Direito Constitucional");
+      expect(validSimulado.data.questionType).toBe("simulado");
+    }
+
+    const invalidType = validateQuestionInput({
+      question: "Pergunta?",
+      answer: "Resposta",
+      questionType: "outro",
+    });
+    expect(invalidType.ok).toBe(false);
+
+    const pool: QuestionRecord[] = [
+      {
+        id: "1",
+        question: "Q1",
+        options: [],
+        answer: "A",
+        comment: "",
+        topics: [],
+        subject: "Matemática",
+        questionType: "simulado",
+        timesSeen: 0,
+        timesWrong: 0,
+        timesCorrect: 0,
+        streak: 0,
+        lastResult: null,
+        lastSeenAt: null,
+        nextReviewAt: "2026-12-10T12:00:00.000Z",
+        createdAt: "2026-12-01T00:00:00.000Z",
+      },
+      {
+        id: "2",
+        question: "Q2",
+        options: [],
+        answer: "A",
+        comment: "",
+        topics: [],
+        subject: "Português",
+        questionType: "review",
+        timesSeen: 1,
+        timesWrong: 0,
+        timesCorrect: 1,
+        streak: 1,
+        lastResult: "correct",
+        lastSeenAt: "2026-12-09T12:00:00.000Z",
+        nextReviewAt: "2026-12-12T12:00:00.000Z",
+        createdAt: "2026-12-01T00:00:00.000Z",
+      },
+      {
+        id: "3",
+        question: "Q3",
+        options: [],
+        answer: "A",
+        comment: "",
+        topics: [],
+        subject: "Matemática",
+        questionType: "review",
+        timesSeen: 0,
+        timesWrong: 0,
+        timesCorrect: 0,
+        streak: 0,
+        lastResult: null,
+        lastSeenAt: null,
+        nextReviewAt: "2026-12-10T12:00:00.000Z",
+        createdAt: "2026-12-01T00:00:00.000Z",
+      },
+    ];
+
+    const onlySimulado = generateSimuladoQuestions(pool, {
+      count: 10,
+      source: "simulado",
+      randomFn: () => 0,
+    });
+    expect(onlySimulado.map((q) => q.id)).toEqual(["1"]);
+
+    const bySubjectAndUnseen = generateSimuladoQuestions(pool, {
+      count: 10,
+      source: "both",
+      subjects: ["Matemática"],
+      onlyUnseen: true,
+      randomFn: () => 0,
+    });
+    expect(bySubjectAndUnseen.map((q) => q.id).sort()).toEqual(["1", "3"]);
   });
 });

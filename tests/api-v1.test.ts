@@ -497,4 +497,135 @@ describe("E2E Rotas /api/v1 (servidor e banco reais)", () => {
     expect(statsAfter.dailyPerformance).toEqual(statsBefore.dailyPerformance);
     expect(statsAfter.recentErrors).toEqual([]);
   });
+
+  it("suporta questões de simulado, promoção para revisão espaçada, simulado automático e estatísticas por matéria", async () => {
+    const createRes = await fetch(`${baseUrl}/api/v1/questions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders },
+      body: JSON.stringify([
+        {
+          question: "Questão de Simulado - Constitucional",
+          options: ["A", "B"],
+          answer: "A",
+          comment: "Explicação A",
+          topics: ["Constituição"],
+          subject: "Direito Constitucional",
+          questionType: "simulado",
+        },
+        {
+          question: "Questão de Revisão - Matemática",
+          options: ["10", "20"],
+          answer: "10",
+          comment: "Explicação 10",
+          topics: ["Álgebra"],
+          subject: "Matemática",
+          questionType: "review",
+        },
+      ]),
+    });
+    expect(createRes.status).toBe(201);
+    const createdBody = (await createRes.json()) as {
+      questions: Array<{ id: string; questionType: string; subject: string }>;
+    };
+    const simuladoId = createdBody.questions.find(
+      (q) => q.questionType === "simulado",
+    )?.id;
+    expect(simuladoId).toBeTruthy();
+
+    // Questão de simulado NÃO deve aparecer na fila de revisão diária
+    const dailyRes = await fetch(`${baseUrl}/api/v1/questions?mode=simulado`, {
+      headers: authHeaders,
+    });
+    expect(dailyRes.status).toBe(200);
+    const dailyBody = (await dailyRes.json()) as {
+      questions: Array<{ id: string; questionType: string }>;
+    };
+    expect(dailyBody.questions.some((q) => q.id === simuladoId)).toBe(false);
+    expect(dailyBody.questions.every((q) => q.questionType === "review")).toBe(
+      true,
+    );
+
+    // Responder questão de simulado com erro
+    const wrongRes = await fetch(
+      `${baseUrl}/api/v1/questions/${simuladoId}/answer`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...authHeaders },
+        body: JSON.stringify({ userAnswer: "B" }),
+      },
+    );
+    expect(wrongRes.status).toBe(200);
+
+    // Estatísticas devem exibir desempenho por matéria
+    const statsRes = await fetch(`${baseUrl}/api/v1/stats`, {
+      headers: authHeaders,
+    });
+    expect(statsRes.status).toBe(200);
+    const statsBody = (await statsRes.json()) as {
+      subjectPerformance: Array<{
+        subject: string;
+        total: number;
+        correct: number;
+        wrong: number;
+        accuracyRate: number;
+      }>;
+    };
+    const dirConst = statsBody.subjectPerformance.find(
+      (s) => s.subject === "Direito Constitucional",
+    );
+    expect(dirConst).toBeDefined();
+    expect(dirConst?.wrong).toBeGreaterThanOrEqual(1);
+
+    // Promover questão de simulado errada para revisão espaçada
+    const promoteRes = await fetch(
+      `${baseUrl}/api/v1/questions/${simuladoId}/promote`,
+      {
+        method: "POST",
+        headers: authHeaders,
+      },
+    );
+    expect(promoteRes.status).toBe(200);
+    const promoteBody = (await promoteRes.json()) as {
+      question: { id: string; questionType: string };
+    };
+    expect(promoteBody.question.questionType).toBe("review");
+
+    // Agora a questão promovida deve aparecer na fila de revisão diária
+    const dailyAfterPromoteRes = await fetch(
+      `${baseUrl}/api/v1/questions?mode=simulado`,
+      { headers: authHeaders },
+    );
+    const dailyAfterPromoteBody = (await dailyAfterPromoteRes.json()) as {
+      questions: Array<{ id: string }>;
+    };
+    expect(
+      dailyAfterPromoteBody.questions.some((q) => q.id === simuladoId),
+    ).toBe(true);
+
+    // Gerar simulado automático filtrando por matéria
+    const genRes = await fetch(`${baseUrl}/api/v1/questions/simulado`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders },
+      body: JSON.stringify({
+        count: 5,
+        source: "both",
+        subjects: ["Matemática"],
+      }),
+    });
+    expect(genRes.status).toBe(200);
+    const genBody = (await genRes.json()) as {
+      questions: Array<{ subject: string }>;
+      totalGenerated: number;
+    };
+    expect(genBody.totalGenerated).toBe(1);
+    expect(genBody.questions[0].subject).toBe("Matemática");
+
+    // Payload inválido para geração de simulado retorna 400
+    const badGenRes = await fetch(`${baseUrl}/api/v1/questions/simulado`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders },
+      body: JSON.stringify({ count: 0, source: "invalido" }),
+    });
+    expect(badGenRes.status).toBe(400);
+  });
 });

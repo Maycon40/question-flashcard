@@ -308,6 +308,9 @@ export function StatsDashboard() {
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="flex flex-wrap gap-1.5">
+                        <span className="rounded-md bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
+                          {err.subject || "Geral"}
+                        </span>
                         {err.topics.map((topic) => (
                           <span
                             key={topic}
@@ -422,6 +425,71 @@ export function StatsDashboard() {
                   <div
                     className="h-full rounded-full bg-emerald-500 transition-all"
                     style={{ width: `${day.accuracyRate}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Desempenho por matéria */}
+      <section
+        aria-label="Desempenho por matéria"
+        className="flex flex-col gap-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900"
+      >
+        <div>
+          <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+            Desempenho por Matéria
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            Percentual de acertos agrupado por área/matéria das questões.
+          </p>
+        </div>
+
+        {(data.subjectPerformance ?? []).length === 0 ? (
+          <div className="rounded-xl border border-dashed border-zinc-300 p-6 text-center text-sm text-zinc-600 dark:border-zinc-700 dark:text-zinc-400">
+            Responda questões na Revisão ou no Simulado para visualizar seu
+            desempenho por matéria.
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {(data.subjectPerformance ?? []).map((item) => (
+              <div
+                key={item.subject}
+                className="flex flex-col gap-2 rounded-xl border border-zinc-200 p-3.5 dark:border-zinc-800"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                  <span className="font-semibold text-zinc-900 dark:text-zinc-100">
+                    {item.subject}
+                  </span>
+                  <div className="flex flex-wrap items-center gap-3 text-xs">
+                    <span className="text-zinc-600 dark:text-zinc-400">
+                      Total: <strong>{item.total}</strong>
+                    </span>
+                    <span className="text-emerald-700 dark:text-emerald-400">
+                      Acertos: <strong>{item.correct}</strong>
+                    </span>
+                    <span className="text-red-700 dark:text-red-400">
+                      Erros: <strong>{item.wrong}</strong>
+                    </span>
+                    <span className="rounded-md bg-zinc-100 px-2 py-0.5 font-semibold text-zinc-800 dark:bg-zinc-800 dark:text-zinc-200">
+                      {item.accuracyRate}%
+                    </span>
+                  </div>
+                </div>
+
+                <div
+                  className="h-2 w-full overflow-hidden rounded-full bg-red-100 dark:bg-red-950/50"
+                  role="progressbar"
+                  aria-valuenow={item.accuracyRate}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-label={`Aproveitamento em ${item.subject}: ${item.accuracyRate}%`}
+                >
+                  <div
+                    className="h-full rounded-full bg-emerald-500 transition-all"
+                    style={{ width: `${item.accuracyRate}%` }}
                   />
                 </div>
               </div>
