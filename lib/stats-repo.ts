@@ -4,6 +4,7 @@ import {
   type DailyPerformance,
   type ErrorAttemptDetail,
   type StatisticsData,
+  type SubjectPerformance,
 } from "@/lib/stats";
 
 interface SummaryRow {
@@ -24,6 +25,13 @@ interface DailyRow {
   wrong: string;
 }
 
+interface SubjectRow {
+  subject: string;
+  total: string;
+  correct: string;
+  wrong: string;
+}
+
 interface ErrorAttemptRow {
   attempt_id: number;
   question_id: number;
@@ -32,6 +40,7 @@ interface ErrorAttemptRow {
   correct_answer: string;
   comment: string;
   topics: string[];
+  subject: string;
   answered_at: Date;
   times_wrong: number;
 }
@@ -49,10 +58,16 @@ export async function getStatistics(userId: string): Promise<StatisticsData> {
   await ensureSchema();
   const pool = getPool();
 
-  const [summaryRes, questionsCountRes, dailyRes, errorsRes, scheduleRes] =
-    await Promise.all([
-      pool.query<SummaryRow>(
-        `
+  const [
+    summaryRes,
+    questionsCountRes,
+    dailyRes,
+    subjectRes,
+    errorsRes,
+    scheduleRes,
+  ] = await Promise.all([
+    pool.query<SummaryRow>(
+      `
         SELECT
           COUNT(*)::text AS total_attempts,
           COUNT(*) FILTER (WHERE qa.is_correct)::text AS total_correct,
@@ -60,20 +75,20 @@ export async function getStatistics(userId: string): Promise<StatisticsData> {
         FROM question_attempts qa
         WHERE qa.user_id = $1
       `,
-        [userId],
-      ),
-      pool.query<QuestionsCountRow>(
-        `
+      [userId],
+    ),
+    pool.query<QuestionsCountRow>(
+      `
         SELECT
           COUNT(*)::text AS total_questions,
           COUNT(*) FILTER (WHERE times_wrong > 0)::text AS questions_with_errors
         FROM questions
         WHERE user_id = $1
       `,
-        [userId],
-      ),
-      pool.query<DailyRow>(
-        `
+      [userId],
+    ),
+    pool.query<DailyRow>(
+      `
         SELECT
           TO_CHAR(qa.answered_at AT TIME ZONE 'America/Sao_Paulo', 'YYYY-MM-DD') AS day,
           COUNT(*)::text AS total,
@@ -85,10 +100,24 @@ export async function getStatistics(userId: string): Promise<StatisticsData> {
         ORDER BY day DESC
         LIMIT 30
       `,
-        [userId],
-      ),
-      pool.query<ErrorAttemptRow>(
-        `
+      [userId],
+    ),
+    pool.query<SubjectRow>(
+      `
+        SELECT
+          COALESCE(NULLIF(TRIM(qa.subject), ''), 'Geral') AS subject,
+          COUNT(*)::text AS total,
+          COUNT(*) FILTER (WHERE qa.is_correct)::text AS correct,
+          COUNT(*) FILTER (WHERE NOT qa.is_correct)::text AS wrong
+        FROM question_attempts qa
+        WHERE qa.user_id = $1
+        GROUP BY COALESCE(NULLIF(TRIM(qa.subject), ''), 'Geral')
+        ORDER BY COUNT(*) DESC, subject ASC
+      `,
+      [userId],
+    ),
+    pool.query<ErrorAttemptRow>(
+      `
         SELECT *
         FROM (
           SELECT DISTINCT ON (qa.question_id)
@@ -99,6 +128,7 @@ export async function getStatistics(userId: string): Promise<StatisticsData> {
             q.answer AS correct_answer,
             q.comment,
             q.topics,
+            q.subject,
             qa.answered_at,
             q.times_wrong
           FROM question_attempts qa
@@ -109,17 +139,17 @@ export async function getStatistics(userId: string): Promise<StatisticsData> {
         ORDER BY answered_at DESC, attempt_id DESC
         LIMIT 50
       `,
-        [userId],
-      ),
-      pool.query<{ last_seen_at: Date | null; next_review_at: Date }>(
-        `
+      [userId],
+    ),
+    pool.query<{ last_seen_at: Date | null; next_review_at: Date }>(
+      `
         SELECT last_seen_at, next_review_at
         FROM questions
-        WHERE user_id = $1
+        WHERE user_id = $1 AND question_type = 'review'
       `,
-        [userId],
-      ),
-    ]);
+      [userId],
+    ),
+  ]);
 
   const sRow = summaryRes.rows[0];
   const totalAttempts = Number(sRow?.total_attempts ?? 0);
@@ -143,6 +173,21 @@ export async function getStatistics(userId: string): Promise<StatisticsData> {
     };
   });
 
+  const subjectPerformance: SubjectPerformance[] = subjectRes.rows.map(
+    (row) => {
+      const total = Number(row.total);
+      const correct = Number(row.correct);
+      const wrong = Number(row.wrong);
+      return {
+        subject: row.subject || "Geral",
+        total,
+        correct,
+        wrong,
+        accuracyRate: calculateAccuracyRate(correct, total),
+      };
+    },
+  );
+
   const recentErrors: ErrorAttemptDetail[] = errorsRes.rows.map((row) => ({
     attemptId: row.attempt_id,
     questionId: row.question_id,
@@ -151,6 +196,7 @@ export async function getStatistics(userId: string): Promise<StatisticsData> {
     correctAnswer: row.correct_answer,
     comment: row.comment ?? "",
     topics: Array.isArray(row.topics) ? row.topics : [],
+    subject: row.subject || "Geral",
     answeredAt: row.answered_at.toISOString(),
     timesWrong: row.times_wrong,
   }));
@@ -194,6 +240,7 @@ export async function getStatistics(userId: string): Promise<StatisticsData> {
       questionsWithErrors,
     },
     dailyPerformance,
+    subjectPerformance,
     recentErrors,
     upcomingReviews,
   };

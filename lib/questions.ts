@@ -1,9 +1,13 @@
+export type QuestionType = "review" | "simulado";
+
 export interface QuestionInput {
   question: string;
   options: string[];
   answer: string;
   comment: string;
   topics: string[];
+  subject: string;
+  questionType: QuestionType;
 }
 
 export interface QuestionRecord extends QuestionInput {
@@ -48,6 +52,20 @@ export function validateQuestionInput(
   const comment = typeof obj.comment === "string" ? obj.comment.trim() : "";
   const options = normalizeStringArray(obj.options);
   const topics = normalizeStringArray(obj.topics);
+  const rawSubject = typeof obj.subject === "string" ? obj.subject.trim() : "";
+  const subject = rawSubject || "Geral";
+  const rawType = obj.questionType ?? obj.question_type;
+  let questionType: QuestionType = "review";
+  if (rawType !== undefined && rawType !== null && rawType !== "") {
+    if (rawType === "review" || rawType === "simulado") {
+      questionType = rawType;
+    } else {
+      return {
+        ok: false,
+        error: `${prefix}o campo "questionType" deve ser "review" ou "simulado".`,
+      };
+    }
+  }
 
   if (!question) {
     return { ok: false, error: `${prefix}o campo "question" é obrigatório.` };
@@ -64,6 +82,8 @@ export function validateQuestionInput(
       answer,
       comment,
       topics,
+      subject,
+      questionType,
     },
   };
 }
@@ -217,7 +237,9 @@ export function sortDailySimulado(
   now: Date = new Date(),
   randomFn: () => number = Math.random,
 ): QuestionRecord[] {
-  const due = questions.filter((q) => isQuestionDue(q, now));
+  const due = questions.filter(
+    (q) => q.questionType !== "simulado" && isQuestionDue(q, now),
+  );
   const wrongFirst = due.filter(
     (q) => q.lastResult === "wrong" || q.timesWrong > 0,
   );
@@ -229,4 +251,44 @@ export function sortDailySimulado(
     ...shuffleArray(wrongFirst, randomFn),
     ...shuffleArray(others, randomFn),
   ];
+}
+
+export type SimuladoSource = "simulado" | "review" | "both";
+
+export function generateSimuladoQuestions(
+  questions: QuestionRecord[],
+  {
+    count,
+    source = "both",
+    subjects,
+    onlyUnseen = false,
+    randomFn = Math.random,
+  }: {
+    count: number;
+    source?: SimuladoSource;
+    subjects?: string[];
+    onlyUnseen?: boolean;
+    randomFn?: () => number;
+  },
+): QuestionRecord[] {
+  const normalizedSubjects =
+    subjects && subjects.length > 0
+      ? new Set(subjects.map((s) => s.trim().toLowerCase()).filter(Boolean))
+      : null;
+
+  const filtered = questions.filter((q) => {
+    if (source === "simulado" && q.questionType !== "simulado") return false;
+    if (source === "review" && q.questionType !== "review") return false;
+    if (onlyUnseen && q.timesSeen > 0) return false;
+    if (
+      normalizedSubjects &&
+      !normalizedSubjects.has((q.subject || "Geral").trim().toLowerCase())
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  const safeCount = Math.max(0, Math.floor(count));
+  return shuffleArray(filtered, randomFn).slice(0, safeCount);
 }

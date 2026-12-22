@@ -9,7 +9,7 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from "react";
-import type { QuestionRecord } from "@/lib/questions";
+import type { QuestionRecord, QuestionType } from "@/lib/questions";
 
 type TabId = "simulado" | "cadastrar" | "banco";
 
@@ -53,6 +53,8 @@ export default function FlashcardApp() {
   const [answerText, setAnswerText] = useState("");
   const [commentText, setCommentText] = useState("");
   const [topicsText, setTopicsText] = useState("");
+  const [subjectText, setSubjectText] = useState("");
+  const [questionType, setQuestionType] = useState<QuestionType>("review");
   const [savingManual, setSavingManual] = useState(false);
 
   // JSON import state
@@ -74,6 +76,9 @@ export default function FlashcardApp() {
   const [editAnswerText, setEditAnswerText] = useState("");
   const [editCommentText, setEditCommentText] = useState("");
   const [editTopicsText, setEditTopicsText] = useState("");
+  const [editSubjectText, setEditSubjectText] = useState("");
+  const [editQuestionType, setEditQuestionType] =
+    useState<QuestionType>("review");
   const [savingEdit, setSavingEdit] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -157,16 +162,22 @@ export default function FlashcardApp() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [confirmAction, editingQuestion]);
 
+  const reviewQuestions = useMemo(
+    () => allQuestions.filter((q) => q.questionType !== "simulado"),
+    [allQuestions],
+  );
+
   const filteredQuestions = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
-    if (!query) return allQuestions;
-    return allQuestions.filter(
+    if (!query) return reviewQuestions;
+    return reviewQuestions.filter(
       (q) =>
         q.question.toLowerCase().includes(query) ||
         q.answer.toLowerCase().includes(query) ||
+        (q.subject || "Geral").toLowerCase().includes(query) ||
         q.topics.some((t) => t.toLowerCase().includes(query)),
     );
-  }, [allQuestions, searchTerm]);
+  }, [reviewQuestions, searchTerm]);
 
   const currentQuestion = simuladoQueue[0] ?? null;
 
@@ -241,6 +252,8 @@ export default function FlashcardApp() {
           answer: answerText,
           comment: commentText,
           topics,
+          subject: subjectText.trim() || "Geral",
+          questionType,
         }),
       });
 
@@ -262,6 +275,8 @@ export default function FlashcardApp() {
         setAnswerText("");
         setCommentText("");
         setTopicsText("");
+        setSubjectText("");
+        setQuestionType("review");
         setSuccessMsg("Questão cadastrada com sucesso!");
       }
       await loadData();
@@ -426,6 +441,8 @@ export default function FlashcardApp() {
     setEditAnswerText(q.answer);
     setEditCommentText(q.comment);
     setEditTopicsText(q.topics.join(", "));
+    setEditSubjectText(q.subject || "Geral");
+    setEditQuestionType(q.questionType === "simulado" ? "simulado" : "review");
     setErrorMsg(null);
     setSuccessMsg(null);
   };
@@ -457,6 +474,8 @@ export default function FlashcardApp() {
           answer: editAnswerText,
           comment: editCommentText,
           topics,
+          subject: editSubjectText.trim() || "Geral",
+          questionType: editQuestionType,
         }),
       });
 
@@ -500,7 +519,7 @@ export default function FlashcardApp() {
                 : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
             }`}
           >
-            Simulado Diário ({simuladoQueue.length})
+            Revisão Diária ({simuladoQueue.length})
           </button>
           <button
             type="button"
@@ -534,7 +553,7 @@ export default function FlashcardApp() {
                 : "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
             }`}
           >
-            Banco de Questões ({allQuestions.length})
+            Banco de Questões ({reviewQuestions.length})
           </button>
         </div>
 
@@ -586,12 +605,12 @@ export default function FlashcardApp() {
           ) : !currentQuestion ? (
             <div className="flex flex-col items-center gap-4 py-8 text-center">
               <h2 className="text-2xl font-semibold text-zinc-950 dark:text-zinc-50">
-                {allQuestions.length === 0
-                  ? "Nenhuma questão cadastrada ainda"
-                  : "Simulado de hoje concluído!"}
+                {reviewQuestions.length === 0
+                  ? "Nenhuma questão de revisão cadastrada ainda"
+                  : "Revisão de hoje concluída!"}
               </h2>
               <p className="max-w-md text-sm text-zinc-600 dark:text-zinc-400">
-                {allQuestions.length === 0
+                {reviewQuestions.length === 0
                   ? "Adicione questões manualmente ou importe um arquivo JSON para começar a estudar."
                   : "Você respondeu todas as questões pendentes de hoje. Volte amanhã para a próxima revisão diária."}
               </p>
@@ -813,6 +832,37 @@ export default function FlashcardApp() {
                 />
               </label>
 
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                    Matéria / Área
+                  </span>
+                  <input
+                    type="text"
+                    value={subjectText}
+                    onChange={(e) => setSubjectText(e.target.value)}
+                    placeholder="Ex: Direito Constitucional, Redes, Geral"
+                    className="rounded-xl border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                    Modo da questão
+                  </span>
+                  <select
+                    value={questionType}
+                    onChange={(e) =>
+                      setQuestionType(e.target.value as QuestionType)
+                    }
+                    className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800"
+                  >
+                    <option value="review">Revisão Espaçada</option>
+                    <option value="simulado">Simulado (1 vez)</option>
+                  </select>
+                </label>
+              </div>
+
               <label className="flex flex-col gap-1 text-sm">
                 <span className="font-medium text-zinc-700 dark:text-zinc-300">
                   Conteúdos necessários (separados por vírgula)
@@ -923,7 +973,7 @@ export default function FlashcardApp() {
               Questões cadastradas ({allQuestions.length})
             </h2>
 
-            {allQuestions.length > 0 ? (
+            {reviewQuestions.length > 0 ? (
               <button
                 type="button"
                 onClick={() =>
@@ -936,7 +986,7 @@ export default function FlashcardApp() {
             ) : null}
           </div>
 
-          {allQuestions.length > 0 ? (
+          {reviewQuestions.length > 0 ? (
             <div className="mb-4">
               <label className="flex flex-col gap-1 text-sm">
                 <span className="sr-only">Buscar questões</span>
@@ -951,7 +1001,7 @@ export default function FlashcardApp() {
             </div>
           ) : null}
 
-          {allQuestions.length === 0 ? (
+          {reviewQuestions.length === 0 ? (
             <p className="text-sm text-zinc-500">Nenhuma questão cadastrada.</p>
           ) : filteredQuestions.length === 0 ? (
             <p className="text-sm text-zinc-500">
@@ -969,6 +1019,7 @@ export default function FlashcardApp() {
                       {q.question}
                     </p>
                     <p className="text-xs text-zinc-500">
+                      Matéria: <strong>{q.subject || "Geral"}</strong> ·
                       Resposta: <strong>{q.answer}</strong> · Acertos:{" "}
                       {q.timesCorrect} · Erros: {q.timesWrong}
                     </p>
@@ -1119,6 +1170,36 @@ export default function FlashcardApp() {
                   className="rounded-xl border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800"
                 />
               </label>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                    Matéria / Área
+                  </span>
+                  <input
+                    type="text"
+                    value={editSubjectText}
+                    onChange={(e) => setEditSubjectText(e.target.value)}
+                    className="rounded-xl border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                    Modo da questão
+                  </span>
+                  <select
+                    value={editQuestionType}
+                    onChange={(e) =>
+                      setEditQuestionType(e.target.value as QuestionType)
+                    }
+                    className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800"
+                  >
+                    <option value="review">Revisão Espaçada</option>
+                    <option value="simulado">Simulado (1 vez)</option>
+                  </select>
+                </label>
+              </div>
 
               <label className="flex flex-col gap-1 text-sm">
                 <span className="font-medium text-zinc-700 dark:text-zinc-300">

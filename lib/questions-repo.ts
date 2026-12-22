@@ -6,6 +6,7 @@ import {
   sortDailySimulado,
   type QuestionInput,
   type QuestionRecord,
+  type QuestionType,
 } from "@/lib/questions";
 
 interface QuestionRow {
@@ -16,6 +17,8 @@ interface QuestionRow {
   answer: string;
   comment: string;
   topics: string[];
+  subject: string;
+  question_type: QuestionType;
   times_seen: number;
   times_wrong: number;
   times_correct: number;
@@ -34,6 +37,8 @@ function mapRow(row: QuestionRow): QuestionRecord {
     answer: row.answer,
     comment: row.comment ?? "",
     topics: Array.isArray(row.topics) ? row.topics : [],
+    subject: row.subject || "Geral",
+    questionType: row.question_type === "simulado" ? "simulado" : "review",
     timesSeen: row.times_seen,
     timesWrong: row.times_wrong,
     timesCorrect: row.times_correct,
@@ -103,8 +108,8 @@ export async function createQuestions(
     for (const item of unique) {
       const result = await client.query<QuestionRow>(
         `
-        INSERT INTO questions (question, options, answer, comment, topics, user_id)
-        VALUES ($1, $2::jsonb, $3, $4, $5::jsonb, $6)
+        INSERT INTO questions (question, options, answer, comment, topics, subject, question_type, user_id)
+        VALUES ($1, $2::jsonb, $3, $4, $5::jsonb, $6, $7, $8)
         RETURNING *
         `,
         [
@@ -113,6 +118,8 @@ export async function createQuestions(
           item.answer,
           item.comment,
           JSON.stringify(item.topics),
+          item.subject,
+          item.questionType,
           userId ?? null,
         ],
       );
@@ -143,6 +150,8 @@ export async function updateQuestion(
     input.answer,
     input.comment,
     JSON.stringify(input.topics),
+    input.subject,
+    input.questionType,
   ];
   const result =
     userId !== undefined
@@ -154,8 +163,10 @@ export async function updateQuestion(
             options = $3::jsonb,
             answer = $4,
             comment = $5,
-            topics = $6::jsonb
-          WHERE id = $1 AND user_id = $7
+            topics = $6::jsonb,
+            subject = $7,
+            question_type = $8
+          WHERE id = $1 AND user_id = $9
           RETURNING *
           `,
           [...params, userId],
@@ -168,7 +179,9 @@ export async function updateQuestion(
             options = $3::jsonb,
             answer = $4,
             comment = $5,
-            topics = $6::jsonb
+            topics = $6::jsonb,
+            subject = $7,
+            question_type = $8
           WHERE id = $1
           RETURNING *
           `,
@@ -239,12 +252,13 @@ export async function answerQuestion(
 
   await pool.query(
     `
-    INSERT INTO question_attempts (question_id, user_id, user_answer, is_correct, answered_at)
-    VALUES ($1, $2, $3, $4, $5)
+    INSERT INTO question_attempts (question_id, user_id, subject, user_answer, is_correct, answered_at)
+    VALUES ($1, $2, $3, $4, $5, $6)
     `,
     [
       id,
       updatedResult.rows[0].user_id,
+      updatedResult.rows[0].subject || "Geral",
       userAnswer.trim(),
       feedback.isCorrect,
       now.toISOString(),
@@ -255,6 +269,43 @@ export async function answerQuestion(
     ...feedback,
     question: mapRow(updatedResult.rows[0]),
   };
+}
+
+export async function promoteQuestionToReview(
+  id: string,
+  userId?: string,
+): Promise<QuestionRecord | null> {
+  await ensureSchema();
+  const pool = getPool();
+  const result =
+    userId !== undefined
+      ? await pool.query<QuestionRow>(
+          `
+          UPDATE questions
+          SET
+            question_type = 'review',
+            next_review_at = NOW()
+          WHERE id = $1 AND user_id = $2
+          RETURNING *
+          `,
+          [id, userId],
+        )
+      : await pool.query<QuestionRow>(
+          `
+          UPDATE questions
+          SET
+            question_type = 'review',
+            next_review_at = NOW()
+          WHERE id = $1
+          RETURNING *
+          `,
+          [id],
+        );
+
+  if (result.rows.length === 0) {
+    return null;
+  }
+  return mapRow(result.rows[0]);
 }
 
 export async function deleteQuestion(

@@ -28,6 +28,8 @@ export async function ensureSchema(): Promise<void> {
           answer TEXT NOT NULL,
           comment TEXT NOT NULL DEFAULT '',
           topics JSONB NOT NULL DEFAULT '[]'::jsonb,
+          subject TEXT NOT NULL DEFAULT 'Geral',
+          question_type TEXT NOT NULL DEFAULT 'review',
           times_seen INTEGER NOT NULL DEFAULT 0,
           times_wrong INTEGER NOT NULL DEFAULT 0,
           times_correct INTEGER NOT NULL DEFAULT 0,
@@ -44,7 +46,13 @@ export async function ensureSchema(): Promise<void> {
         ADD COLUMN IF NOT EXISTS streak INTEGER NOT NULL DEFAULT 0,
         ADD COLUMN IF NOT EXISTS last_result TEXT NULL,
         ADD COLUMN IF NOT EXISTS last_seen_at TIMESTAMPTZ NULL,
-        ADD COLUMN IF NOT EXISTS next_review_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+        ADD COLUMN IF NOT EXISTS next_review_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        ADD COLUMN IF NOT EXISTS subject TEXT NOT NULL DEFAULT 'Geral',
+        ADD COLUMN IF NOT EXISTS question_type TEXT NOT NULL DEFAULT 'review';
+      `);
+      await pool.query(`
+        CREATE INDEX IF NOT EXISTS idx_questions_type_subject
+        ON questions (question_type, subject);
       `);
       await pool.query(`
         CREATE INDEX IF NOT EXISTS idx_questions_review_priority
@@ -55,6 +63,7 @@ export async function ensureSchema(): Promise<void> {
           id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
           question_id UUID REFERENCES questions(id) ON DELETE SET NULL,
           user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+          subject TEXT NOT NULL DEFAULT 'Geral',
           user_answer TEXT NOT NULL,
           is_correct BOOLEAN NOT NULL,
           answered_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -62,7 +71,8 @@ export async function ensureSchema(): Promise<void> {
       `);
       await pool.query(`
         ALTER TABLE question_attempts
-        ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id) ON DELETE CASCADE;
+        ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id) ON DELETE CASCADE,
+        ADD COLUMN IF NOT EXISTS subject TEXT NOT NULL DEFAULT 'Geral';
       `);
       await pool.query(`
         ALTER TABLE question_attempts
@@ -103,6 +113,10 @@ export async function ensureSchema(): Promise<void> {
       await pool.query(`
         CREATE INDEX IF NOT EXISTS idx_question_attempts_user_id
         ON question_attempts (user_id, answered_at DESC);
+      `);
+      await pool.query(`
+        CREATE INDEX IF NOT EXISTS idx_question_attempts_user_subject
+        ON question_attempts (user_id, subject);
       `);
       await pool.query(`
         CREATE INDEX IF NOT EXISTS idx_question_attempts_answered_at
