@@ -12,6 +12,7 @@ import {
 
 export const SESSION_COOKIE_NAME = "session_id";
 const SESSION_DURATION_MS = 1000 * 60 * 60 * 24 * 7; // 7 dias
+const SESSION_RENEWAL_THRESHOLD_MS = SESSION_DURATION_MS / 2; // Renova se restar menos de 3,5 dias
 
 const globalForAuth = globalThis as unknown as {
   authSchemaPromise?: Promise<void>;
@@ -263,9 +264,10 @@ export async function getAuthenticatedUser(
     id: string;
     username: string;
     features: string[];
+    expires_at: Date;
   }>(
     `
-    SELECT u.id, u.username, u.features
+    SELECT u.id, u.username, u.features, s.expires_at
     FROM sessions s
     INNER JOIN users u ON u.id = s.user_id
     WHERE s.token = $1 AND s.expires_at > NOW()
@@ -276,6 +278,18 @@ export async function getAuthenticatedUser(
 
   const row = result.rows[0];
   if (!row) return null;
+
+  if (row.expires_at.getTime() - Date.now() < SESSION_RENEWAL_THRESHOLD_MS) {
+    const newExpiresAt = new Date(Date.now() + SESSION_DURATION_MS);
+    void pool
+      .query(`UPDATE sessions SET expires_at = $2 WHERE token = $1`, [
+        token,
+        newExpiresAt,
+      ])
+      .catch((err) => {
+        console.error("Erro ao renovar sessão:", err);
+      });
+  }
 
   return {
     id: row.id,
