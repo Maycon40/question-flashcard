@@ -17,6 +17,18 @@ import type {
 
 type SimuladoTabId = "praticar" | "cadastrar" | "banco";
 
+const SIMULADO_EXAMPLE_JSON = `[
+  {
+    "question": "Qual método HTTP é idempotente e usado para substituir um recurso?",
+    "options": ["POST", "PUT", "PATCH", "CONNECT"],
+    "answer": "PUT",
+    "comment": "PUT substitui o recurso inteiro no URI alvo e múltiplas chamadas idênticas produzem o mesmo estado.",
+    "topics": ["HTTP", "APIs REST", "Idempotência"],
+    "subject": "Redes e APIs",
+    "questionType": "simulado"
+  }
+]`;
+
 interface AnswerFeedback {
   isCorrect: boolean;
   correctAnswer: string;
@@ -1012,6 +1024,15 @@ export function SimuladoApp() {
               <span>Importar JSON colado</span>
               {importingJson ? <LoadingSpinner /> : null}
             </button>
+
+            <div>
+              <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                Exemplo de formato JSON
+              </p>
+              <pre className="overflow-x-auto rounded-xl bg-zinc-950 p-4 text-xs text-zinc-100">
+                {SIMULADO_EXAMPLE_JSON}
+              </pre>
+            </div>
           </section>
         </div>
       ) : null}

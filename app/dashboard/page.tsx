@@ -5,8 +5,52 @@ import { useEffect, useState } from "react";
 import FlashcardApp from "@/app/components/flashcard-app";
 import { Navbar } from "@/app/components/navbar";
 import { LoadingSpinner } from "@/app/components/loading-spinner";
+import { DashboardTour, type TourStep } from "@/app/components/dashboard-tour";
 import { SimuladoApp } from "@/app/components/simulado-app";
 import { StatsDashboard } from "@/app/components/stats-dashboard";
+
+const TOUR_STEPS: TourStep[] = [
+  {
+    id: "tab-revisao",
+    targetSelector: '[data-tour="tab-revisao"]',
+    tab: "questions",
+    title: "Aba Revisão",
+    description:
+      "Aqui fica sua revisão espaçada. As questões voltam automaticamente de acordo com seus acertos e erros para fixar o conteúdo na memória.",
+  },
+  {
+    id: "revisao-area",
+    targetSelector: '[data-tour="dashboard-content"]',
+    tab: "questions",
+    title: "Revisão Diária e Cadastro",
+    description:
+      "Responda as questões programadas para hoje, cadastre novas questões informando a matéria e o modo (Revisão Espaçada ou Simulado) ou importe em JSON.",
+  },
+  {
+    id: "tab-simulado",
+    targetSelector: '[data-tour="tab-simulado"]',
+    tab: "simulado",
+    title: "Aba Simulado",
+    description:
+      "Questões de simulado são exibidas apenas 1 vez e não enchem sua fila de revisão diária, ficando salvas no banco para simulados futuros.",
+  },
+  {
+    id: "simulado-area",
+    targetSelector: '[data-tour="dashboard-content"]',
+    tab: "simulado",
+    title: "Simulado Automático e Revisão de Erros",
+    description:
+      "Use 'Gerar Simulado Automático' para montar provas por matéria e origem. Se errar uma questão do simulado, aparecerá um botão para colocá-la na revisão espaçada.",
+  },
+  {
+    id: "tab-stats",
+    targetSelector: '[data-tour="tab-stats"]',
+    tab: "stats",
+    title: "Aba Estatísticas",
+    description:
+      "Acompanhe sua taxa de acerto geral, o desempenho por dia (últimos 30 dias), o aproveitamento por matéria e as questões que você errou.",
+  },
+];
 
 interface CurrentUser {
   id: number;
@@ -18,6 +62,8 @@ export default function DashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourStep, setTourStep] = useState(0);
   const [activeTab, setActiveTab] = useState<
     "questions" | "simulado" | "stats"
   >(() => {
@@ -40,6 +86,19 @@ export default function DashboardPage() {
         const data = (await res.json()) as { user: CurrentUser };
         if (active) {
           setUser(data.user);
+          const tourKey = `dashboard_tour_seen_${data.user.id}`;
+          try {
+            if (!window.localStorage.getItem(tourKey)) {
+              window.localStorage.setItem(tourKey, "true");
+              setTourStep(0);
+              if (TOUR_STEPS[0]?.tab) {
+                setActiveTab(TOUR_STEPS[0].tab);
+              }
+              setTourOpen(true);
+            }
+          } catch {
+            // Ignora erro caso localStorage esteja indisponível
+          }
         }
       } catch {
         router.replace("/login");
@@ -60,6 +119,22 @@ export default function DashboardPage() {
     router.push("/login");
     router.refresh();
   }
+
+  const handleStartTour = () => {
+    setTourStep(0);
+    if (TOUR_STEPS[0]?.tab) {
+      setActiveTab(TOUR_STEPS[0].tab);
+    }
+    setTourOpen(true);
+  };
+
+  const handleTourStepChange = (nextStep: number) => {
+    setTourStep(nextStep);
+    const nextTab = TOUR_STEPS[nextStep]?.tab;
+    if (nextTab) {
+      setActiveTab(nextTab);
+    }
+  };
 
   if (loading) {
     return (
@@ -96,6 +171,7 @@ export default function DashboardPage() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
+              data-tour="tab-revisao"
               onClick={() => setActiveTab("questions")}
               className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
                 activeTab === "questions"
@@ -107,6 +183,7 @@ export default function DashboardPage() {
             </button>
             <button
               type="button"
+              data-tour="tab-simulado"
               onClick={() => setActiveTab("simulado")}
               className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
                 activeTab === "simulado"
@@ -118,6 +195,7 @@ export default function DashboardPage() {
             </button>
             <button
               type="button"
+              data-tour="tab-stats"
               onClick={() => setActiveTab("stats")}
               className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
                 activeTab === "stats"
@@ -127,10 +205,22 @@ export default function DashboardPage() {
             >
               Estatísticas
             </button>
+            <button
+              type="button"
+              onClick={handleStartTour}
+              aria-label="Como funciona o painel"
+              title="Como funciona o painel"
+              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-amber-400 bg-amber-100 text-sm font-bold text-amber-900 shadow-sm ring-2 ring-amber-300/60 transition hover:bg-amber-200 dark:border-amber-500 dark:bg-amber-950/70 dark:text-amber-200 dark:ring-amber-500/40 dark:hover:bg-amber-900/70"
+            >
+              ?
+            </button>
           </div>
         </div>
 
-        <div className="rounded-xl border border-zinc-200 bg-white p-2 shadow-sm sm:p-4 dark:border-zinc-800 dark:bg-zinc-900">
+        <div
+          data-tour="dashboard-content"
+          className="rounded-xl border border-zinc-200 bg-white p-2 shadow-sm sm:p-4 dark:border-zinc-800 dark:bg-zinc-900"
+        >
           {activeTab === "questions" ? (
             <FlashcardApp />
           ) : activeTab === "simulado" ? (
@@ -140,6 +230,14 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+
+      <DashboardTour
+        open={tourOpen}
+        steps={TOUR_STEPS}
+        currentStep={tourStep}
+        onStepChange={handleTourStepChange}
+        onClose={() => setTourOpen(false)}
+      />
     </div>
   );
 }

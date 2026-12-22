@@ -29,7 +29,9 @@ const EXAMPLE_JSON = `[
     "options": ["POST", "PUT", "PATCH", "CONNECT"],
     "answer": "PUT",
     "comment": "PUT substitui o recurso inteiro no URI alvo e múltiplas chamadas idênticas produzem o mesmo estado.",
-    "topics": ["HTTP", "APIs REST", "Idempotência"]
+    "topics": ["HTTP", "APIs REST", "Idempotência"],
+    "subject": "Redes e APIs",
+    "questionType": "review"
   }
 ]`;
 
