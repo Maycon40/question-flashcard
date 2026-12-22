@@ -158,14 +158,26 @@ export default function DashboardPage() {
       <Navbar username={user.username} onLogout={handleLogout} />
 
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-          <div>
-            <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
-              Painel de Estudos
-            </h1>
-            <p className="text-sm text-zinc-600 dark:text-zinc-400">
-              Gerencie suas questões, faça simulados e acompanhe seu desempenho.
-            </p>
+        <div className="flex flex-col gap-4 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h1 className="text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+                Painel de Estudos
+              </h1>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400">
+                Gerencie suas questões, faça simulados e acompanhe seu
+                desempenho.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={handleStartTour}
+              aria-label="Como funciona o painel"
+              title="Como funciona o painel"
+              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-amber-400 bg-amber-100 text-sm font-bold text-amber-900 shadow-sm ring-2 ring-amber-300/60 transition hover:bg-amber-200 sm:hidden dark:border-amber-500 dark:bg-amber-950/70 dark:text-amber-200 dark:ring-amber-500/40 dark:hover:bg-amber-900/70"
+            >
+              ?
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -210,7 +222,7 @@ export default function DashboardPage() {
               onClick={handleStartTour}
               aria-label="Como funciona o painel"
               title="Como funciona o painel"
-              className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-amber-400 bg-amber-100 text-sm font-bold text-amber-900 shadow-sm ring-2 ring-amber-300/60 transition hover:bg-amber-200 dark:border-amber-500 dark:bg-amber-950/70 dark:text-amber-200 dark:ring-amber-500/40 dark:hover:bg-amber-900/70"
+              className="hidden h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-amber-400 bg-amber-100 text-sm font-bold text-amber-900 shadow-sm ring-2 ring-amber-300/60 transition hover:bg-amber-200 sm:inline-flex dark:border-amber-500 dark:bg-amber-950/70 dark:text-amber-200 dark:ring-amber-500/40 dark:hover:bg-amber-900/70"
             >
               ?
             </button>
