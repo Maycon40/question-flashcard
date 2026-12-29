@@ -972,14 +972,17 @@ export default function FlashcardApp() {
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-lg font-semibold text-zinc-950 dark:text-zinc-50">
-              Questões cadastradas ({allQuestions.length})
+              Questões cadastradas ({reviewQuestions.length})
             </h2>
 
             {reviewQuestions.length > 0 ? (
               <button
                 type="button"
                 onClick={() =>
-                  setConfirmAction({ type: "all", count: allQuestions.length })
+                  setConfirmAction({
+                    type: "all",
+                    count: reviewQuestions.length,
+                  })
                 }
                 className="cursor-pointer rounded-xl border border-red-300 bg-red-50 px-3.5 py-1.5 text-xs font-medium text-red-700 transition hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-400 dark:hover:bg-red-950/60"
               >

@@ -75,8 +75,24 @@ export function SimuladoApp() {
   const [importingJson, setImportingJson] = useState(false);
   const [pastedJsonText, setPastedJsonText] = useState("");
 
-  // Bank search
+  // Bank search, delete confirmation, and edit modal state
   const [searchTerm, setSearchTerm] = useState("");
+  const [confirmDeleteQuestion, setConfirmDeleteQuestion] =
+    useState<QuestionRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const [editingQuestion, setEditingQuestion] = useState<QuestionRecord | null>(
+    null,
+  );
+  const [editQuestionText, setEditQuestionText] = useState("");
+  const [editOptionsText, setEditOptionsText] = useState("");
+  const [editAnswerText, setEditAnswerText] = useState("");
+  const [editCommentText, setEditCommentText] = useState("");
+  const [editTopicsText, setEditTopicsText] = useState("");
+  const [editSubjectText, setEditSubjectText] = useState("");
+  const [editQuestionType, setEditQuestionType] =
+    useState<QuestionType>("simulado");
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const loadQuestions = useCallback(async (preserveCustomQueue = false) => {
     setErrorMsg(null);
@@ -440,19 +456,87 @@ export function SimuladoApp() {
     }
   };
 
-  const handleDeleteQuestion = async (id: string) => {
+  const handleConfirmDelete = async () => {
+    if (!confirmDeleteQuestion) return;
+    setDeleting(true);
     setErrorMsg(null);
     setSuccessMsg(null);
     try {
-      const res = await fetch(`/api/v1/questions/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/v1/questions/${confirmDeleteQuestion.id}`, {
+        method: "DELETE",
+      });
       if (!res.ok) {
         setErrorMsg("Não foi possível remover a questão.");
         return;
       }
+      setConfirmDeleteQuestion(null);
       setSuccessMsg("Questão removida com sucesso.");
       await loadQuestions(isCustomSimulado);
     } catch {
       setErrorMsg("Falha de conexão ao remover questão.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const openEditModal = (q: QuestionRecord) => {
+    setEditingQuestion(q);
+    setEditQuestionText(q.question);
+    setEditOptionsText(q.options.join("\n"));
+    setEditAnswerText(q.answer);
+    setEditCommentText(q.comment);
+    setEditTopicsText(q.topics.join(", "));
+    setEditSubjectText(q.subject || "Geral");
+    setEditQuestionType(q.questionType === "simulado" ? "simulado" : "review");
+    setErrorMsg(null);
+    setSuccessMsg(null);
+  };
+
+  const handleEditSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!editingQuestion) return;
+
+    setSavingEdit(true);
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    const options = editOptionsText
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+    const topics = editTopicsText
+      .split(",")
+      .map((t) => t.trim())
+      .filter((t) => t.length > 0);
+
+    try {
+      const res = await fetch(`/api/v1/questions/${editingQuestion.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question: editQuestionText,
+          options,
+          answer: editAnswerText,
+          comment: editCommentText,
+          topics,
+          subject: editSubjectText.trim() || "Geral",
+          questionType: editQuestionType,
+        }),
+      });
+
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setErrorMsg(data.error ?? "Erro ao atualizar questão.");
+        return;
+      }
+
+      setEditingQuestion(null);
+      setSuccessMsg("Questão atualizada com sucesso!");
+      await loadQuestions(isCustomSimulado);
+    } catch {
+      setErrorMsg("Falha de conexão ao atualizar questão.");
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -1092,6 +1176,13 @@ export function SimuladoApp() {
                   <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
                     <button
                       type="button"
+                      onClick={() => openEditModal(q)}
+                      className="cursor-pointer rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
                       disabled={promotingId === q.id}
                       onClick={() => void handlePromoteToReview(q.id)}
                       className="cursor-pointer rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-700 transition hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
@@ -1100,7 +1191,7 @@ export function SimuladoApp() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => void handleDeleteQuestion(q.id)}
+                      onClick={() => setConfirmDeleteQuestion(q)}
                       className="cursor-pointer rounded-lg border border-red-200 px-3 py-1.5 text-xs font-medium text-red-700 transition hover:bg-red-50 dark:border-red-900/60 dark:text-red-400 dark:hover:bg-red-950/40"
                     >
                       Remover
@@ -1111,6 +1202,182 @@ export function SimuladoApp() {
             </ul>
           )}
         </section>
+      ) : null}
+
+      {/* Modal de confirmação de remoção */}
+      {confirmDeleteQuestion ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="simulado-confirm-dialog-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+            <h3
+              id="simulado-confirm-dialog-title"
+              className="text-lg font-semibold text-zinc-950 dark:text-zinc-50"
+            >
+              Remover questão?
+            </h3>
+            <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+              Tem certeza que deseja remover a questão &ldquo;
+              {confirmDeleteQuestion.question}&rdquo;?
+            </p>
+            <div className="mt-5 flex justify-end gap-3">
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => setConfirmDeleteQuestion(null)}
+                className="cursor-pointer rounded-xl border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={() => void handleConfirmDelete()}
+                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-700 disabled:opacity-50"
+              >
+                <span>Remover</span>
+                {deleting ? <LoadingSpinner /> : null}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Modal de edição */}
+      {editingQuestion ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="simulado-edit-dialog-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
+            <h3
+              id="simulado-edit-dialog-title"
+              className="text-lg font-semibold text-zinc-950 dark:text-zinc-50"
+            >
+              Editar questão
+            </h3>
+            <form
+              onSubmit={handleEditSubmit}
+              className="mt-4 flex flex-col gap-4"
+            >
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                  Pergunta *
+                </span>
+                <textarea
+                  required
+                  rows={3}
+                  value={editQuestionText}
+                  onChange={(e) => setEditQuestionText(e.target.value)}
+                  className="rounded-xl border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                  Alternativas (uma por linha, opcional)
+                </span>
+                <textarea
+                  rows={3}
+                  value={editOptionsText}
+                  onChange={(e) => setEditOptionsText(e.target.value)}
+                  className="rounded-xl border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                  Resposta correta *
+                </span>
+                <input
+                  type="text"
+                  required
+                  value={editAnswerText}
+                  onChange={(e) => setEditAnswerText(e.target.value)}
+                  className="rounded-xl border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800"
+                />
+              </label>
+
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                  Comentário explicativo
+                </span>
+                <textarea
+                  rows={2}
+                  value={editCommentText}
+                  onChange={(e) => setEditCommentText(e.target.value)}
+                  className="rounded-xl border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800"
+                />
+              </label>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                    Matéria / Área
+                  </span>
+                  <input
+                    type="text"
+                    value={editSubjectText}
+                    onChange={(e) => setEditSubjectText(e.target.value)}
+                    className="rounded-xl border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1 text-sm">
+                  <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                    Modo da questão
+                  </span>
+                  <select
+                    value={editQuestionType}
+                    onChange={(e) =>
+                      setEditQuestionType(e.target.value as QuestionType)
+                    }
+                    className="rounded-xl border border-zinc-300 bg-white px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800"
+                  >
+                    <option value="simulado">Simulado (1 vez)</option>
+                    <option value="review">Revisão Espaçada</option>
+                  </select>
+                </label>
+              </div>
+
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                  Conteúdos necessários (separados por vírgula)
+                </span>
+                <input
+                  type="text"
+                  value={editTopicsText}
+                  onChange={(e) => setEditTopicsText(e.target.value)}
+                  className="rounded-xl border border-zinc-300 px-3 py-2 text-sm dark:border-zinc-700 dark:bg-zinc-800"
+                />
+              </label>
+
+              <div className="mt-2 flex justify-end gap-3">
+                <button
+                  type="button"
+                  disabled={savingEdit}
+                  onClick={() => setEditingQuestion(null)}
+                  className="cursor-pointer rounded-xl border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-200 dark:hover:bg-zinc-800"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-zinc-950 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-800 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-950"
+                >
+                  <span>Salvar alterações</span>
+                  {savingEdit ? <LoadingSpinner /> : null}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       ) : null}
     </div>
   );
