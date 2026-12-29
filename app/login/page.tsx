@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { Navbar } from "@/app/components/navbar";
+import { LoadingSpinner } from "@/app/components/loading-spinner";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -110,9 +111,10 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800 disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-200"
             >
-              {loading ? "Entrando..." : "Entrar"}
+              {loading ? <LoadingSpinner /> : null}
+              <span>{loading ? "Entrando..." : "Entrar"}</span>
             </button>
           </form>
 
